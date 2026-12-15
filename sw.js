@@ -1,5 +1,5 @@
 /* Mohameen web service worker — cache same-origin static only */
-var CACHE = 'mohameen-web-v1.72';
+var CACHE = 'mohameen-web-v1.73';
 var STATIC = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(STATIC); }).then(function(){ return self.skipWaiting(); }));
