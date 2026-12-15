@@ -749,8 +749,17 @@ body{padding-bottom:88px}
       <div id="feesNafqaBox" style="display:none">
         <label class="calclabel">النفقة الشهرية (بالجنيه)</label>
         <input type="number" id="feesNafqaVal" class="calcinput" min="0" placeholder="اكتب النفقة الشهرية">
-        <label class="calclabel">عدد الشهور</label>
-        <input type="number" id="feesNafqaMonths" class="calcinput" min="0" placeholder="اكتب عدد الشهور">
+        <label class="calclabel">ابتداءً من</label>
+        <input type="date" id="feesNafqaFrom" class="calcinput">
+        <label class="calclabel">حتى</label>
+        <input type="date" id="feesNafqaTo" class="calcinput">
+        <label class="calclabel">أو عدد الشهور مباشرة (اختياري)</label>
+        <input type="number" id="feesNafqaMonths" class="calcinput" min="0" placeholder="عدد الشهور">
+        <label class="calclabel">مرحلة التنفيذ</label>
+        <select id="feesNafqaRep" class="calcinput">
+          <option value="1">تنفيذ أول مرة</option>
+          <option value="0.333333">إعادة تنفيذ</option>
+        </select>
       </div>
       <div id="feesAmtBox" style="display:none">
         <label class="calclabel" id="feesAmtLabel">المبلغ (بالجنيه)</label>
@@ -4401,11 +4410,33 @@ function feesCalc(){
   } else if(kind === "nafqa"){
     var nv = parseFloat($("feesNafqaVal").value) || 0;
     var nm = parseFloat($("feesNafqaMonths").value) || 0;
-    html += feesRow("متجمد النفقة", feesFmt(nv * nm), true);
+    var months = nm, days = 0;
+    var df = $("feesNafqaFrom").value, dt = $("feesNafqaTo").value;
+    if(df && dt){
+      var a = new Date(df), b = new Date(dt);
+      if(b > a){
+        months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+        var anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate());
+        if(anchor > b){ months--; anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate()); }
+        days = Math.round((b - anchor) / 86400000);
+      }
+    }
+    var total = nv * (months + days / 30);
+    var rep = parseFloat($("feesNafqaRep").value) || 1;
+    var nis = feesNisbi(total) / 3 * rep, serv = nis / 2;
+    html += feesRow("عدد الشهور", months);
+    html += feesRow("عدد الأيام", days);
+    html += feesRow("إجمالي المبلغ (متجمد النفقة)", feesFmt(total), true);
+    html += feesRow("نسبي", feesFmt(nis));
+    html += feesRow("خدمات", feesFmt(serv));
+    html += feesRow("ثابت", feesFmt(2.5));
+    html += feesRow("دمغة توكيل", feesFmt(2.9));
+    html += feesRow("دمغة الشهيد", feesFmt(0));
+    html += feesRow("الإجمالي", feesFmt(nis + serv + 2.5 + 2.9), true);
   }
   $("feesOut").innerHTML = html;
 }
-["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg", "feesExecRep", "feesExecFixed", "feesExecTawkeel", "feesExecShaheed"].forEach(function(id){
+["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg", "feesExecRep", "feesExecFixed", "feesExecTawkeel", "feesExecShaheed", "feesNafqaFrom", "feesNafqaTo", "feesNafqaRep"].forEach(function(id){
   $(id).addEventListener("input", feesCalc);
   $(id).addEventListener("change", feesCalc);
 });
