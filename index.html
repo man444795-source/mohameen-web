@@ -587,7 +587,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.70</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.71</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -729,9 +729,9 @@ body{padding-bottom:88px}
         <input type="number" id="feesExecVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
         <label class="calclabel">درجة التنفيذ</label>
         <select id="feesExecDeg" class="calcinput">
-          <option value="2">جزئية — ثابت 2 جنيه</option>
-          <option value="3.5">ابتدائية واستئناف — ثابت 3.5 جنيه</option>
-          <option value="5">عقود رسمية وإشهادات — ثابت 5 جنيه</option>
+          <option value="1">جزئية — ثابت 1 جنيه</option>
+          <option value="2.5">ابتدائية واستئناف ونقض — ثابت 2.5 جنيه</option>
+          <option value="2.5">عقود رسمية وإشهادات — ثابت 2.5 جنيه</option>
         </select>
       </div>
       <div id="feesNafqaBox" style="display:none">
@@ -4315,17 +4315,18 @@ function feesCalc(){
     html += feesRow("الرسم النسبي", feesFmt(nisbi));
     html += feesRow("رسم الخدمات (نصف النسبي)", feesFmt(services));
     html += feesRow("الإجمالي الكلي", feesFmt(nisbi + services), true);
-    if(kind === "case"){
-      var cap = v <= 40000 ? 1000 : v <= 100000 ? 2000 : v <= 1000000 ? 5000 : 10000;
-      var adv = Math.min(nisbi, cap);
-      html += feesRow("المحصل مقدمًا عند الرفع (نسبي)", feesFmt(adv));
-      html += feesRow("خدمات المقدم", feesFmt(adv / 2));
-      html += feesRow("إجمالي المقدم", feesFmt(adv + adv / 2), true);
-      html += '<div class="calcsmall">الباقي يسوّى بعد الحكم على أساس ما حُكم به (المادة 9).</div>';
-      var court = v <= 30000 ? "محكمة جزئية — حكم انتهائي" : v <= 200000 ? "محكمة جزئية" : "محكمة ابتدائية";
-      html += feesRow("نصاب المحكمة", court);
-    } else {
-      html += '<div class="calcsmall">يسوّى الرسم بعد الحكم على أساس ما حُكم به.</div>';
+    if(kind === "case" || kind === "appeal"){
+      var capBase = v <= 40000 ? 1000 : v <= 100000 ? 2000 : v <= 1000000 ? 5000 : 10000;
+      var adv = feesNisbi(Math.min(v, capBase));
+      html += feesRow("المحصل مقدمًا عند الرفع (نسبي على أول " + capBase.toLocaleString("en-US") + " جنيه)", feesFmt(adv));
+      html += feesRow("خدمات المقدم (نصف النسبي المقدم)", feesFmt(adv / 2));
+      html += feesRow("صندوق أبنية المحاكم", feesFmt(1.5));
+      html += feesRow("إجمالي المقدم", feesFmt(adv + adv / 2 + 1.5), true);
+      html += '<div class="calcsmall">المادة 9: لا تُحصّل الرسوم النسبية مقدمًا إلا على أول مبلغ محدد من قيمة الدعوى، والباقي يسوّى بعد الحكم على أساس ما حُكم به.</div>';
+      if(kind === "case"){
+        var court = v <= 30000 ? "محكمة جزئية — حكم انتهائي" : v <= 200000 ? "محكمة جزئية" : "محكمة ابتدائية";
+        html += feesRow("نصاب المحكمة", court);
+      }
     }
   } else if(kind === "unknown"){
     var fixed = parseFloat($("feesUnknown").value) || 0;
