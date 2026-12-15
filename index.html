@@ -710,6 +710,9 @@ body{padding-bottom:88px}
         <option value="cassation">طعن بالنقض</option>
         <option value="exec">رسم التنفيذ</option>
         <option value="nafqa">متجمد نفقة</option>
+        <option value="tawreed">توريد المبالغ المحصلة للخزينة</option>
+        <option value="idaa">رسم الإيداع</option>
+        <option value="mohdareen">رسوم قلم المحضرين (إعلان)</option>
       </select>
       <div id="feesCaseBox">
         <label class="calclabel" id="feesValLabel">قيمة الدعوى (بالجنيه)</label>
@@ -739,6 +742,18 @@ body{padding-bottom:88px}
         <input type="number" id="feesNafqaVal" class="calcinput" min="0" placeholder="اكتب النفقة الشهرية">
         <label class="calclabel">عدد الشهور</label>
         <input type="number" id="feesNafqaMonths" class="calcinput" min="0" placeholder="اكتب عدد الشهور">
+      </div>
+      <div id="feesAmtBox" style="display:none">
+        <label class="calclabel" id="feesAmtLabel">المبلغ (بالجنيه)</label>
+        <input type="number" id="feesAmt" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
+        <div id="feesMohBox" style="display:none">
+          <label class="calclabel">درجة المحكمة</label>
+          <select id="feesMohDeg" class="calcinput">
+            <option value="0.25">جزئية — 0.25 جنيه/ورقة</option>
+            <option value="0.75">كلية — 0.75 جنيه/ورقة</option>
+            <option value="1.5">استئناف ونقض — 1.5 جنيه/ورقة</option>
+          </select>
+        </div>
       </div>
       <div id="feesOut" class="calcout"></div>
       <div class="calhint">حساب استرشادي طبقًا لقانون الرسوم القضائية 90 لسنة 1944 وتعديلاته، ولا يشمل الدمغات والمصاريف الأخرى — التأكيد النهائي من قلم الكتاب.</div>
@@ -4307,26 +4322,34 @@ function feesCalc(){
   $("feesUnknownBox").style.display = kind === "unknown" ? "block" : "none";
   $("feesExecBox").style.display = kind === "exec" ? "block" : "none";
   $("feesNafqaBox").style.display = kind === "nafqa" ? "block" : "none";
+  $("feesAmtBox").style.display = (kind === "tawreed" || kind === "idaa" || kind === "mohdareen") ? "block" : "none";
+  $("feesMohBox").style.display = kind === "mohdareen" ? "block" : "none";
+  $("feesAmtLabel").textContent = kind === "mohdareen" ? "عدد أوراق الإعلان" : kind === "idaa" ? "قيمة المبلغ المودع (بالجنيه)" : "المبلغ المحصل المراد توريده (بالجنيه)";
   $("feesValLabel").textContent = kind === "appeal" ? "القيمة المرفوع بها الاستئناف (بالجنيه)" : "قيمة الدعوى (بالجنيه)";
   var html = "";
   if(kind === "case" || kind === "appeal"){
     var v = parseFloat($("feesVal").value) || 0;
     var nisbi = feesNisbi(v), services = nisbi / 2;
-    html += feesRow("الرسم النسبي", feesFmt(nisbi));
-    html += feesRow("رسم الخدمات (نصف النسبي)", feesFmt(services));
-    html += feesRow("الإجمالي الكلي", feesFmt(nisbi + services), true);
-    if(kind === "case" || kind === "appeal"){
-      var capBase = v <= 40000 ? 1000 : v <= 100000 ? 2000 : v <= 1000000 ? 5000 : 10000;
-      var adv = feesNisbi(Math.min(v, capBase));
-      html += feesRow("المحصل مقدمًا عند الرفع (نسبي على أول " + capBase.toLocaleString("en-US") + " جنيه)", feesFmt(adv));
-      html += feesRow("خدمات المقدم (نصف النسبي المقدم)", feesFmt(adv / 2));
-      html += feesRow("صندوق أبنية المحاكم", feesFmt(1.5));
-      html += feesRow("إجمالي المقدم", feesFmt(adv + adv / 2 + 1.5), true);
-      html += '<div class="calcsmall">المادة 9: لا تُحصّل الرسوم النسبية مقدمًا إلا على أول مبلغ محدد من قيمة الدعوى، والباقي يسوّى بعد الحكم على أساس ما حُكم به.</div>';
-      if(kind === "case"){
-        var court = v <= 30000 ? "محكمة جزئية — حكم انتهائي" : v <= 200000 ? "محكمة جزئية" : "محكمة ابتدائية";
-        html += feesRow("نصاب المحكمة", court);
-      }
+    var capBase = v <= 40000 ? 1000 : v <= 100000 ? 2000 : v <= 1000000 ? 5000 : 10000;
+    var adv = feesNisbi(Math.min(v, capBase));
+    var deg = kind === "appeal" ? 2 : (v <= 200000 ? 0 : 1);
+    var at3ab = [50, 75, 100][deg], vat = [20, 40, 60][deg], mehan = [15, 30, 45][deg];
+    var sub = adv + adv / 2 + 1.5 + at3ab + 5;
+    html += feesRow("الرسم النسبي المحصل مقدمًا (على أول " + capBase.toLocaleString("en-US") + " جنيه)", feesFmt(adv));
+    html += feesRow("رسم الخدمات (نصف النسبي)", feesFmt(adv / 2));
+    html += feesRow("صندوق أبنية المحاكم", feesFmt(1.5));
+    html += feesRow("أتعاب المحاماة", feesFmt(at3ab));
+    html += feesRow("دمغة الشهيد", feesFmt(5));
+    html += feesRow("الإجمالي", feesFmt(sub), true);
+    html += feesRow("ضريبة المهن (قطعية استرشادية)", feesFmt(mehan));
+    html += feesRow("ضريبة القيمة المضافة (قطعية)", feesFmt(vat));
+    html += feesRow("إجمالي الضريبة", feesFmt(mehan + vat), true);
+    html += feesRow("إجمالي المدفوع عند الرفع", feesFmt(sub + mehan + vat), true);
+    var dueN = nisbi - adv, dueS = dueN / 2;
+    html += '<div class="calcsmall"><b>قوائم الرسوم المستحقة بعد الحكم:</b><br>نسبي: ' + (dueN > 0.005 ? feesFmt(dueN) + " جنيه" : "لا توجد رسوم مستحقة") + '<br>خدمات: ' + (dueS > 0.005 ? feesFmt(dueS) + " جنيه" : "لا توجد رسوم مستحقة") + '<br>يسوّى الرسم على أساس ما حُكم به (المادة 9). الرسم النسبي الكلي على قيمة الدعوى: ' + feesFmt(nisbi) + ' جنيه.</div>';
+    if(kind === "case"){
+      var court = v <= 30000 ? "محكمة المواد الجزئية — حكم انتهائي" : v <= 200000 ? "محكمة المواد الجزئية" : "المحكمة الابتدائية";
+      html += feesRow("الاختصاص", court);
     }
   } else if(kind === "unknown"){
     var fixed = parseFloat($("feesUnknown").value) || 0;
@@ -4346,6 +4369,19 @@ function feesCalc(){
     html += feesRow("الرسم الثابت حسب الدرجة", feesFmt(deg));
     html += feesRow("الإجمالي", feesFmt(execFee + execServices + deg), true);
     html += '<div class="calcsmall">إعادة التنفيذ على النوع الواحد يخفّض الرسم لثلثه.</div>';
+    } else if(kind === "tawreed"){
+    var tv = parseFloat($("feesAmt").value) || 0;
+    html += feesRow("رسم التوريد (2% استرشادي)", feesFmt(tv * 0.02), true);
+    html += '<div class="calcsmall">استرشادي — يراجع قلم الكتاب/الخزينة في النسبة المطبقة.</div>';
+  } else if(kind === "idaa"){
+    var iv = parseFloat($("feesAmt").value) || 0;
+    html += feesRow("رسم الإيداع (1% — المادة 38)", feesFmt(iv * 0.01), true);
+    html += '<div class="calcsmall">على النقود والسندات والمجوهرات المودعة خزينة المحكمة، ويشمل محضر الإيداع وصورته.</div>';
+  } else if(kind === "mohdareen"){
+    var mv = parseFloat($("feesAmt").value) || 0;
+    var md = parseFloat($("feesMohDeg").value) || 0;
+    html += feesRow("رسم الإعلان", feesFmt(mv * md), true);
+    html += '<div class="calcsmall">رسم مقرر عن كل ورقة من أصل الإعلان حسب درجة المحكمة — استرشادي.</div>';
   } else if(kind === "nafqa"){
     var nv = parseFloat($("feesNafqaVal").value) || 0;
     var nm = parseFloat($("feesNafqaMonths").value) || 0;
@@ -4353,7 +4389,7 @@ function feesCalc(){
   }
   $("feesOut").innerHTML = html;
 }
-["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths"].forEach(function(id){
+["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg"].forEach(function(id){
   $(id).addEventListener("input", feesCalc);
   $(id).addEventListener("change", feesCalc);
 });
