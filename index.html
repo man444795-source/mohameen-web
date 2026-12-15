@@ -343,7 +343,7 @@ header.top .t{letter-spacing:.2px}
 .courtbtn{background:var(--accent); color:var(--on-accent); border:none; border-radius:999px; padding:9px 14px; font-weight:800; font-size:13.5px; font-family:inherit; cursor:pointer; white-space:nowrap}
 #glossBtn{background:linear-gradient(135deg,#5e35b1,#9575cd); box-shadow:0 12px 26px -12px #5e35b1}
 #linksBtn{background:linear-gradient(135deg,#1565c0,#42a5f5); box-shadow:0 12px 26px -12px #1565c0}
-#feesBtn{background:linear-gradient(135deg,#2e7d32,#66bb6a); box-shadow:0 12px 26px -12px #2e7d32}
+#feesBtn{background:linear-gradient(135deg,#0f2a4a,#8a6d1f); box-shadow:0 12px 26px -12px #0f2a4a}
 #mawBtn{background:linear-gradient(135deg,#ef6c00,#ffa726); box-shadow:0 12px 26px -12px #ef6c00}
 #shahrBtn{background:linear-gradient(135deg,#795548,#a1887f); box-shadow:0 12px 26px -12px #795548}
 #faidaBtn{background:linear-gradient(135deg,#1a237e,#5c6bc0); box-shadow:0 12px 26px -12px #1a237e}
@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.72</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.73</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -700,21 +700,21 @@ body{padding-bottom:88px}
   <div class="wrap">
     <button class="backbtn" onclick="goFeed()"><span class="bkc">❯</span> رجوع للملفات</button>
     <div class="card quizcard">
-      <div class="quizhead"><span>💰 الرسوم القضائية</span></div>
+      <div class="quizhead" style="background:linear-gradient(135deg,#0f2a4a,#8a6d1f);color:#fff;padding:13px 15px;border-radius:13px"><span>💰 الرسوم القضائية</span></div>
       <div id="feesMenu">
         <div class="calcsmall">اختر القسم اللي عايز تحسبه:</div>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('case')">⚖️ رسم الدعوى والقوائم</button>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('exec')">🧾 رسم التنفيذ</button>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('tawreed')">🏦 توريد المبالغ المحصلة للخزينة</button>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('nafqa')">👨‍👩‍👧 حساب رسم متجمد نفقة</button>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('idaa')">💵 رسم الإيداع</button>
-        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('mohdareen')">📨 رسوم قلم المحضرين</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#0f2a4a,#1d4e79)" onclick="feesOpen('case')">⚖️ رسم الدعوى والقوائم</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#5b1220,#8e2434)" onclick="feesOpen('exec')">🧾 رسم التنفيذ</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#064e3b,#0b7a55)" onclick="feesOpen('tawreed')">🏦 توريد المبالغ المحصلة للخزينة</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#0b3b4a,#0e7490)" onclick="feesOpen('nafqa')">👨‍👩‍👧 حساب رسم متجمد نفقة</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#4a1042,#7e2a6b)" onclick="feesOpen('idaa')">💵 رسم الإيداع</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c4a03,#b45309)" onclick="feesOpen('mohdareen')">📨 رسوم قلم المحضرين</button>
       </div>
-      <style>.feesmenubtn{display:block;width:100%;text-align:right;padding:17px 16px;margin:11px 0;border:0;border-radius:15px;font-size:17.5px;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 8px 20px -10px rgba(0,0,0,.55)}.feesmenubtn:active{transform:scale(.985)}</style>
+      <style>.feesmenubtn{display:block;width:100%;text-align:right;padding:17px 16px;margin:11px 0;border:0;border-radius:15px;font-size:17.5px;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 8px 20px -10px rgba(0,0,0,.55)}.feesmenubtn:active{transform:scale(.985)}#feesView .calcinput{border:1.5px solid rgba(184,134,11,.45);border-radius:12px}#feesView .calcinput:focus{outline:none;border-color:#b8860b;box-shadow:0 0 0 3px rgba(184,134,11,.18)}#feesView input[type=checkbox]{width:19px;height:19px;accent-color:#0f2a4a;vertical-align:-3px;margin-left:5px}#feesView .calclabel{color:inherit}</style>
 
       <div id="feesSec-case" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>⚖️ رسم الدعوى والقوائم</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#0f2a4a,#1d4e79);color:#fff;padding:12px 14px;border-radius:13px"><span>⚖️ رسم الدعوى والقوائم</span></div>
         <label class="calclabel">نوع الدعوى</label>
         <select id="feesKind" class="calcinput">
           <option value="case">دعوى معلومة القيمة</option>
@@ -753,7 +753,7 @@ body{padding-bottom:88px}
 
       <div id="feesSec-exec" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>🧾 رسم التنفيذ</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#5b1220,#8e2434);color:#fff;padding:12px 14px;border-radius:13px"><span>🧾 رسم التنفيذ</span></div>
         <label class="calclabel">مبلغ التنفيذ (بالجنيه)</label>
         <input type="number" id="feesExecVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
         <label class="calclabel">قيمة التصالح (تلقائي: ثلثا المبلغ — تقدر تعدّلها)</label>
@@ -779,7 +779,7 @@ body{padding-bottom:88px}
 
       <div id="feesSec-tawreed" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>🏦 توريد المبالغ المحصلة للخزينة</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#064e3b,#0b7a55);color:#fff;padding:12px 14px;border-radius:13px"><span>🏦 توريد المبالغ المحصلة للخزينة</span></div>
         <label class="calclabel">المبلغ المحصل المراد توريده (بالجنيه)</label>
         <input type="number" id="feesTawVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
         <label class="calclabel">نوع التحصيل</label>
@@ -796,7 +796,7 @@ body{padding-bottom:88px}
 
       <div id="feesSec-nafqa" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>👨‍👩‍👧 حساب رسم متجمد نفقة</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#0b3b4a,#0e7490);color:#fff;padding:12px 14px;border-radius:13px"><span>👨‍👩‍👧 حساب رسم متجمد نفقة</span></div>
         <label class="calclabel">النفقة الشهرية (بالجنيه)</label>
         <input type="number" id="feesNafqaVal" class="calcinput" min="0" placeholder="اكتب النفقة الشهرية">
         <label class="calclabel">ابتداءً من</label>
@@ -819,7 +819,7 @@ body{padding-bottom:88px}
 
       <div id="feesSec-idaa" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>💵 رسم الإيداع</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#4a1042,#7e2a6b);color:#fff;padding:12px 14px;border-radius:13px"><span>💵 رسم الإيداع</span></div>
         <label class="calclabel">قيمة المبلغ المودع (بالجنيه)</label>
         <input type="number" id="feesIdaVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
         <label class="calclabel">نوع الإيداع</label>
@@ -835,7 +835,7 @@ body{padding-bottom:88px}
 
       <div id="feesSec-mohdareen" style="display:none">
         <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
-        <div class="quizhead"><span>📨 رسوم قلم المحضرين</span></div>
+        <div class="quizhead" style="background:linear-gradient(135deg,#7c4a03,#b45309);color:#fff;padding:12px 14px;border-radius:13px"><span>📨 رسوم قلم المحضرين</span></div>
         <label class="calclabel">نوع الإجراء</label>
         <select id="feesMohType" class="calcinput">
           <option>إعلان صحيفة دعوى</option>
@@ -4414,7 +4414,8 @@ function feesFmt(n){
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " جنيه";
 }
 function feesRow(label, val, bold){
-  return '<div style="display:flex; justify-content:space-between; gap:10px; padding:3px 0;' + (bold ? ' font-weight:800;' : '') + '"><span>' + label + '</span><span>' + val + '</span></div>';
+  var st = bold ? 'background:linear-gradient(135deg,#fdf3d7,#f7e3a1); color:#4d3200; border:1px solid #d4a017; border-radius:11px; padding:8px 12px; margin:7px 0; font-weight:800;' : 'padding:3px 2px;';
+  return '<div style="display:flex; justify-content:space-between; gap:10px;' + st + '"><span>' + label + '</span><span>' + val + '</span></div>';
 }
 function feesOpen(sec){
   var secs = ["case", "exec", "tawreed", "nafqa", "idaa", "mohdareen"];
