@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-
 <style>
 :root{
   --bg:#f7f5f0; --surface:#ffffff; --surface2:#efe9dd; --text:#23201b; --muted:#7a7365;
@@ -587,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.71</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.72</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -702,34 +701,63 @@ body{padding-bottom:88px}
     <button class="backbtn" onclick="goFeed()"><span class="bkc">❯</span> رجوع للملفات</button>
     <div class="card quizcard">
       <div class="quizhead"><span>💰 الرسوم القضائية</span></div>
-      <label class="calclabel">نوع الحساب</label>
-      <select id="feesKind" class="calcinput">
-        <option value="case">دعوى معلومة القيمة</option>
-        <option value="unknown">دعوى مجهولة القيمة</option>
-        <option value="appeal">استئناف معلومة القيمة</option>
-        <option value="cassation">طعن بالنقض</option>
-        <option value="exec">رسم التنفيذ</option>
-        <option value="nafqa">متجمد نفقة</option>
-        <option value="tawreed">توريد المبالغ المحصلة للخزينة</option>
-        <option value="idaa">رسم الإيداع</option>
-        <option value="mohdareen">رسوم قلم المحضرين (إعلان)</option>
-      </select>
-      <div id="feesCaseBox">
-        <label class="calclabel" id="feesValLabel">قيمة الدعوى (بالجنيه)</label>
-        <input type="number" id="feesVal" class="calcinput" min="0" placeholder="اكتب القيمة هنا">
+      <div id="feesMenu">
+        <div class="calcsmall">اختر القسم اللي عايز تحسبه:</div>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('case')">⚖️ رسم الدعوى والقوائم</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('exec')">🧾 رسم التنفيذ</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('tawreed')">🏦 توريد المبالغ المحصلة للخزينة</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('nafqa')">👨‍👩‍👧 حساب رسم متجمد نفقة</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#f59e0b,#f97316)" onclick="feesOpen('idaa')">💵 رسم الإيداع</button>
+        <button class="feesmenubtn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5)" onclick="feesOpen('mohdareen')">📨 رسوم قلم المحضرين</button>
       </div>
-      <div id="feesUnknownBox" style="display:none">
+      <style>.feesmenubtn{display:block;width:100%;text-align:right;padding:17px 16px;margin:11px 0;border:0;border-radius:15px;font-size:17.5px;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 8px 20px -10px rgba(0,0,0,.55)}.feesmenubtn:active{transform:scale(.985)}</style>
+
+      <div id="feesSec-case" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>⚖️ رسم الدعوى والقوائم</span></div>
         <label class="calclabel">نوع الدعوى</label>
-        <select id="feesUnknown" class="calcinput">
-          <option value="10">مستعجل — 10 جنيه</option>
-          <option value="5">جزئية — 5 جنيه</option>
-          <option value="15">كلية ابتدائية — 15 جنيه</option>
-          <option value="50">شهر إفلاس — 50 جنيه</option>
+        <select id="feesKind" class="calcinput">
+          <option value="case">دعوى معلومة القيمة</option>
+          <option value="unknown">دعوى مجهولة القيمة</option>
+          <option value="appeal">استئناف معلومة القيمة</option>
+          <option value="cassation">طعن بالنقض</option>
         </select>
+        <div id="feesCaseBox">
+          <label class="calclabel" id="feesValLabel">قيمة الدعوى (بالجنيه)</label>
+          <input type="number" id="feesVal" class="calcinput" min="0" placeholder="اكتب القيمة هنا">
+          <label class="calclabel">درجة المحكمة</label>
+          <select id="feesDeg" class="calcinput">
+            <option value="auto">تلقائي حسب القيمة</option>
+            <option value="0">جزئية</option>
+            <option value="1">ابتدائية (كلية)</option>
+            <option value="2">استئناف</option>
+          </select>
+          <label class="calclabel">بنود إضافية (شغّل أو اقفل أي بند):</label>
+          <label class="calclabel"><input type="checkbox" id="feesTogAbnia" checked> صندوق أبنية المحاكم (1.50)</label>
+          <label class="calclabel"><input type="checkbox" id="feesTogAt3ab" checked> أتعاب المحاماة (حسب الدرجة)</label>
+          <label class="calclabel"><input type="checkbox" id="feesTogShaheed" checked> دمغة الشهيد (5)</label>
+          <label class="calclabel"><input type="checkbox" id="feesTogMehan" checked> ضريبة المهن (قطعية استرشادية)</label>
+          <label class="calclabel"><input type="checkbox" id="feesTogVat" checked> ضريبة القيمة المضافة (قطعية)</label>
+        </div>
+        <div id="feesUnknownBox" style="display:none">
+          <label class="calclabel">نوع الدعوى مجهولة القيمة</label>
+          <select id="feesUnknown" class="calcinput">
+            <option value="10">مستعجل — 10 جنيه</option>
+            <option value="5">جزئية — 5 جنيه</option>
+            <option value="15">كلية ابتدائية — 15 جنيه</option>
+            <option value="50">شهر إفلاس — 50 جنيه</option>
+          </select>
+        </div>
+        <div id="feesOutCase" class="calcout"></div>
       </div>
-      <div id="feesExecBox" style="display:none">
+
+      <div id="feesSec-exec" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>🧾 رسم التنفيذ</span></div>
         <label class="calclabel">مبلغ التنفيذ (بالجنيه)</label>
         <input type="number" id="feesExecVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
+        <label class="calclabel">قيمة التصالح (تلقائي: ثلثا المبلغ — تقدر تعدّلها)</label>
+        <input type="number" id="feesExecTasaloh" class="calcinput" min="0" placeholder="اتركها فاضية للحساب التلقائي">
         <label class="calclabel">نوع التنفيذ</label>
         <select id="feesExecDeg" class="calcinput">
           <option value="2.5">كلي — ثابت 2.5 جنيه</option>
@@ -741,12 +769,34 @@ body{padding-bottom:88px}
           <option value="1">أول مرة</option>
           <option value="0.333333">إعادة تنفيذ (يخفّض لثلثه)</option>
         </select>
+        <label class="calclabel">بنود إضافية:</label>
         <label class="calclabel"><input type="checkbox" id="feesExecFixed" checked> الثابت</label>
         <label class="calclabel"><input type="checkbox" id="feesExecTawkeel" checked> دمغة التوكيل (2.90)</label>
         <label class="calclabel"><input type="checkbox" id="feesExecShaheed" checked> دمغة الشهيد (5)</label>
         <div class="calcsmall">دمغة التوكيل: 90 قرش اتساع + 2 جنيه تنمية موارد. يمكنك التحكم في الثابت ودمغة التوكيل والشهيد بالحذف أو الإضافة.</div>
+        <div id="feesOutExec" class="calcout"></div>
       </div>
-      <div id="feesNafqaBox" style="display:none">
+
+      <div id="feesSec-tawreed" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>🏦 توريد المبالغ المحصلة للخزينة</span></div>
+        <label class="calclabel">المبلغ المحصل المراد توريده (بالجنيه)</label>
+        <input type="number" id="feesTawVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
+        <label class="calclabel">نوع التحصيل</label>
+        <select id="feesTawType" class="calcinput">
+          <option>تحصيل من مدين</option>
+          <option>غرامة محصلة</option>
+          <option>رسوم مستحقة محصلة</option>
+          <option>مبالغ أخرى محصلة</option>
+        </select>
+        <label class="calclabel">نسبة رسم التوريد % (استرشادية — قابلة للتعديل)</label>
+        <input type="number" id="feesTawRate" class="calcinput" min="0" step="0.1" value="2">
+        <div id="feesOutTawreed" class="calcout"></div>
+      </div>
+
+      <div id="feesSec-nafqa" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>👨‍👩‍👧 حساب رسم متجمد نفقة</span></div>
         <label class="calclabel">النفقة الشهرية (بالجنيه)</label>
         <input type="number" id="feesNafqaVal" class="calcinput" min="0" placeholder="اكتب النفقة الشهرية">
         <label class="calclabel">ابتداءً من</label>
@@ -760,20 +810,52 @@ body{padding-bottom:88px}
           <option value="1">تنفيذ أول مرة</option>
           <option value="0.333333">إعادة تنفيذ</option>
         </select>
+        <label class="calclabel">بنود إضافية:</label>
+        <label class="calclabel"><input type="checkbox" id="feesNafFixed" checked> الثابت (2.50)</label>
+        <label class="calclabel"><input type="checkbox" id="feesNafTawkeel" checked> دمغة التوكيل (2.90)</label>
+        <label class="calclabel"><input type="checkbox" id="feesNafShaheed"> دمغة الشهيد (5)</label>
+        <div id="feesOutNafqa" class="calcout"></div>
       </div>
-      <div id="feesAmtBox" style="display:none">
-        <label class="calclabel" id="feesAmtLabel">المبلغ (بالجنيه)</label>
-        <input type="number" id="feesAmt" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
-        <div id="feesMohBox" style="display:none">
-          <label class="calclabel">درجة المحكمة</label>
-          <select id="feesMohDeg" class="calcinput">
-            <option value="0.25">جزئية — 0.25 جنيه/ورقة</option>
-            <option value="0.75">كلية — 0.75 جنيه/ورقة</option>
-            <option value="1.5">استئناف ونقض — 1.5 جنيه/ورقة</option>
-          </select>
-        </div>
+
+      <div id="feesSec-idaa" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>💵 رسم الإيداع</span></div>
+        <label class="calclabel">قيمة المبلغ المودع (بالجنيه)</label>
+        <input type="number" id="feesIdaVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
+        <label class="calclabel">نوع الإيداع</label>
+        <select id="feesIdaType" class="calcinput">
+          <option>عرض وإيداع</option>
+          <option>إيداع خزينة المحكمة</option>
+          <option>إيداع سندات ومجوهرات</option>
+        </select>
+        <label class="calclabel">نسبة رسم الإيداع % (المادة 38 — قابلة للتعديل)</label>
+        <input type="number" id="feesIdaRate" class="calcinput" min="0" step="0.1" value="1">
+        <div id="feesOutIdaa" class="calcout"></div>
       </div>
-      <div id="feesOut" class="calcout"></div>
+
+      <div id="feesSec-mohdareen" style="display:none">
+        <button class="backbtn" onclick="feesOpen('menu')"><span class="bkc">❯</span> رجوع لأقسام الرسوم</button>
+        <div class="quizhead"><span>📨 رسوم قلم المحضرين</span></div>
+        <label class="calclabel">نوع الإجراء</label>
+        <select id="feesMohType" class="calcinput">
+          <option>إعلان صحيفة دعوى</option>
+          <option>إعلان حكم</option>
+          <option>إعلان تنفيذ</option>
+          <option>حجز</option>
+        </select>
+        <label class="calclabel">درجة المحكمة</label>
+        <select id="feesMohDeg" class="calcinput">
+          <option value="0.25">جزئية — 0.25 جنيه/ورقة</option>
+          <option value="0.75">كلية — 0.75 جنيه/ورقة</option>
+          <option value="1.5">استئناف ونقض — 1.5 جنيه/ورقة</option>
+        </select>
+        <label class="calclabel">عدد أوراق الإعلان</label>
+        <input type="number" id="feesMohPapers" class="calcinput" min="0" placeholder="عدد الأوراق">
+        <label class="calclabel">عدد المعلن إليهم</label>
+        <input type="number" id="feesMohPersons" class="calcinput" min="1" value="1">
+        <div id="feesOutMohdareen" class="calcout"></div>
+      </div>
+
       <div class="calhint">حساب استرشادي طبقًا لقانون الرسوم القضائية 90 لسنة 1944 وتعديلاته، ولا يشمل الدمغات والمصاريف الأخرى — التأكيد النهائي من قلم الكتاب.</div>
     </div>
   </div>
@@ -2638,7 +2720,7 @@ function renderGloss(q){
 }
 $("glossSearch").addEventListener("input", function(){ renderGloss(this.value); });
 $("glossBtn").onclick = function(){ bview = { mode: "gloss", cat: null }; showView("gloss"); renderGloss(""); };
-$("feesBtn").onclick = function(){ bview = { mode: "fees", cat: null }; showView("fees"); feesCalc(); };
+$("feesBtn").onclick = function(){ bview = { mode: "fees", cat: null }; showView("fees"); feesOpen("menu"); };
 $("mawBtn").onclick = function(){ bview = { mode: "maw", cat: null }; showView("maw"); mawCalc(); };
 $("shahrBtn").onclick = function(){ bview = { mode: "shahr", cat: null }; showView("shahr"); shahrCalc(); };
 $("faidaBtn").onclick = function(){ bview = { mode: "faida", cat: null }; showView("faida"); faidaCalc(); };
@@ -4334,40 +4416,49 @@ function feesFmt(n){
 function feesRow(label, val, bold){
   return '<div style="display:flex; justify-content:space-between; gap:10px; padding:3px 0;' + (bold ? ' font-weight:800;' : '') + '"><span>' + label + '</span><span>' + val + '</span></div>';
 }
+function feesOpen(sec){
+  var secs = ["case", "exec", "tawreed", "nafqa", "idaa", "mohdareen"];
+  $("feesMenu").style.display = sec === "menu" ? "block" : "none";
+  secs.forEach(function(s){ $("feesSec-" + s).style.display = s === sec ? "block" : "none"; });
+  feesCalc();
+}
 function feesCalc(){
+  /* --- رسم الدعوى والقوائم --- */
   var kind = $("feesKind").value;
   $("feesCaseBox").style.display = (kind === "case" || kind === "appeal") ? "block" : "none";
   $("feesUnknownBox").style.display = kind === "unknown" ? "block" : "none";
-  $("feesExecBox").style.display = kind === "exec" ? "block" : "none";
-  $("feesNafqaBox").style.display = kind === "nafqa" ? "block" : "none";
-  $("feesAmtBox").style.display = (kind === "tawreed" || kind === "idaa" || kind === "mohdareen") ? "block" : "none";
-  $("feesMohBox").style.display = kind === "mohdareen" ? "block" : "none";
-  $("feesAmtLabel").textContent = kind === "mohdareen" ? "عدد أوراق الإعلان" : kind === "idaa" ? "قيمة المبلغ المودع (بالجنيه)" : "المبلغ المحصل المراد توريده (بالجنيه)";
   $("feesValLabel").textContent = kind === "appeal" ? "القيمة المرفوع بها الاستئناف (بالجنيه)" : "قيمة الدعوى (بالجنيه)";
   var html = "";
   if(kind === "case" || kind === "appeal"){
     var v = parseFloat($("feesVal").value) || 0;
-    var nisbi = feesNisbi(v), services = nisbi / 2;
+    var nisbi = feesNisbi(v);
     var capBase = v <= 40000 ? 1000 : v <= 100000 ? 2000 : v <= 1000000 ? 5000 : 10000;
     var adv = feesNisbi(Math.min(v, capBase));
-    var deg = kind === "appeal" ? 2 : (v <= 200000 ? 0 : 1);
-    var at3ab = [50, 75, 100][deg], vat = [20, 40, 60][deg], mehan = [15, 30, 45][deg];
-    var sub = adv + adv / 2 + 1.5 + at3ab + 5;
+    var degSel = $("feesDeg").value;
+    var deg = degSel === "auto" ? (kind === "appeal" ? 2 : (v <= 200000 ? 0 : 1)) : parseInt(degSel, 10);
+    var abnia = $("feesTogAbnia").checked ? 1.5 : 0;
+    var at3ab = $("feesTogAt3ab").checked ? [50, 75, 100][deg] : 0;
+    var shaheed = $("feesTogShaheed").checked ? 5 : 0;
+    var mehan = $("feesTogMehan").checked ? [15, 30, 45][deg] : 0;
+    var vat = $("feesTogVat").checked ? [20, 40, 60][deg] : 0;
+    var sub = adv + adv / 2 + abnia + at3ab + shaheed;
     html += feesRow("الرسم النسبي المحصل مقدمًا (على أول " + capBase.toLocaleString("en-US") + " جنيه)", feesFmt(adv));
     html += feesRow("رسم الخدمات (نصف النسبي)", feesFmt(adv / 2));
-    html += feesRow("صندوق أبنية المحاكم", feesFmt(1.5));
+    html += feesRow("صندوق أبنية المحاكم", feesFmt(abnia));
     html += feesRow("أتعاب المحاماة", feesFmt(at3ab));
-    html += feesRow("دمغة الشهيد", feesFmt(5));
+    html += feesRow("دمغة الشهيد", feesFmt(shaheed));
     html += feesRow("الإجمالي", feesFmt(sub), true);
     html += feesRow("ضريبة المهن (قطعية استرشادية)", feesFmt(mehan));
     html += feesRow("ضريبة القيمة المضافة (قطعية)", feesFmt(vat));
     html += feesRow("إجمالي الضريبة", feesFmt(mehan + vat), true);
     html += feesRow("إجمالي المدفوع عند الرفع", feesFmt(sub + mehan + vat), true);
     var dueN = nisbi - adv, dueS = dueN / 2;
-    html += '<div class="calcsmall"><b>قوائم الرسوم المستحقة بعد الحكم:</b><br>نسبي: ' + (dueN > 0.005 ? feesFmt(dueN) + " جنيه" : "لا توجد رسوم مستحقة") + '<br>خدمات: ' + (dueS > 0.005 ? feesFmt(dueS) + " جنيه" : "لا توجد رسوم مستحقة") + '<br>يسوّى الرسم على أساس ما حُكم به (المادة 9). الرسم النسبي الكلي على قيمة الدعوى: ' + feesFmt(nisbi) + ' جنيه.</div>';
+    html += '<div class="calcsmall"><b>قوائم الرسوم المستحقة بعد الحكم:</b><br>نسبي: ' + (dueN > 0.005 ? feesFmt(dueN) : "لا توجد رسوم مستحقة") + '<br>خدمات: ' + (dueS > 0.005 ? feesFmt(dueS) : "لا توجد رسوم مستحقة") + '<br>يسوّى الرسم على أساس ما حُكم به (المادة 9). الرسم النسبي الكلي على قيمة الدعوى: ' + feesFmt(nisbi) + '.</div>';
     if(kind === "case"){
       var court = v <= 30000 ? "محكمة المواد الجزئية — حكم انتهائي" : v <= 200000 ? "محكمة المواد الجزئية" : "المحكمة الابتدائية";
       html += feesRow("الاختصاص", court);
+    } else {
+      html += feesRow("الاختصاص", "محكمة الاستئناف");
     }
   } else if(kind === "unknown"){
     var fixed = parseFloat($("feesUnknown").value) || 0;
@@ -4378,69 +4469,102 @@ function feesCalc(){
     html += feesRow("الرسم الثابت", feesFmt(75));
     html += feesRow("رسم الخدمات (نصف الثابت)", feesFmt(37.5));
     html += feesRow("الإجمالي", feesFmt(112.5), true);
-  } else if(kind === "exec"){
-    var ev = parseFloat($("feesExecVal").value) || 0;
-    var deg = parseFloat($("feesExecDeg").value) || 0;
-    var rep = parseFloat($("feesExecRep").value) || 1;
-    var execFee = feesNisbi(ev) / 3 * rep, execServices = execFee / 2;
-    var fixed = $("feesExecFixed").checked ? deg : 0;
-    var tawkeel = $("feesExecTawkeel").checked ? 2.9 : 0;
-    var shaheed = $("feesExecShaheed").checked ? 5 : 0;
-    html += feesRow("قيمة التصالح (ثلثا المبلغ)", feesFmt(ev * 2 / 3));
-    html += feesRow("نسبي التنفيذ (ثلث النسبي)", feesFmt(execFee));
-    html += feesRow("خدمات", feesFmt(execServices));
-    html += feesRow("ثابت", feesFmt(fixed));
-    html += feesRow("دمغة توكيل", feesFmt(tawkeel));
-    html += feesRow("دمغة الشهيد", feesFmt(shaheed));
-    html += feesRow("إجمالي الرسم", feesFmt(execFee + execServices), true);
-    html += feesRow("الإجمالي", feesFmt(execFee + execServices + fixed + tawkeel + shaheed), true);
-  } else if(kind === "tawreed"){
-    var tv = parseFloat($("feesAmt").value) || 0;
-    html += feesRow("رسم التوريد (2% استرشادي)", feesFmt(tv * 0.02), true);
-    html += '<div class="calcsmall">استرشادي — يراجع قلم الكتاب/الخزينة في النسبة المطبقة.</div>';
-  } else if(kind === "idaa"){
-    var iv = parseFloat($("feesAmt").value) || 0;
-    html += feesRow("رسم الإيداع (1% — المادة 38)", feesFmt(iv * 0.01), true);
-    html += '<div class="calcsmall">على النقود والسندات والمجوهرات المودعة خزينة المحكمة، ويشمل محضر الإيداع وصورته.</div>';
-  } else if(kind === "mohdareen"){
-    var mv = parseFloat($("feesAmt").value) || 0;
-    var md = parseFloat($("feesMohDeg").value) || 0;
-    html += feesRow("رسم الإعلان", feesFmt(mv * md), true);
-    html += '<div class="calcsmall">رسم مقرر عن كل ورقة من أصل الإعلان حسب درجة المحكمة — استرشادي.</div>';
-  } else if(kind === "nafqa"){
-    var nv = parseFloat($("feesNafqaVal").value) || 0;
-    var nm = parseFloat($("feesNafqaMonths").value) || 0;
-    var months = nm, days = 0;
-    var df = $("feesNafqaFrom").value, dt = $("feesNafqaTo").value;
-    if(df && dt){
-      var a = new Date(df), b = new Date(dt);
-      if(b > a){
-        months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
-        var anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate());
-        if(anchor > b){ months--; anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate()); }
-        days = Math.round((b - anchor) / 86400000);
-      }
-    }
-    var total = nv * (months + days / 30);
-    var rep = parseFloat($("feesNafqaRep").value) || 1;
-    var nis = feesNisbi(total) / 3 * rep, serv = nis / 2;
-    html += feesRow("عدد الشهور", months);
-    html += feesRow("عدد الأيام", days);
-    html += feesRow("إجمالي المبلغ (متجمد النفقة)", feesFmt(total), true);
-    html += feesRow("نسبي", feesFmt(nis));
-    html += feesRow("خدمات", feesFmt(serv));
-    html += feesRow("ثابت", feesFmt(2.5));
-    html += feesRow("دمغة توكيل", feesFmt(2.9));
-    html += feesRow("دمغة الشهيد", feesFmt(0));
-    html += feesRow("الإجمالي", feesFmt(nis + serv + 2.5 + 2.9), true);
+    html += feesRow("الاختصاص", "محكمة النقض");
   }
-  $("feesOut").innerHTML = html;
+  $("feesOutCase").innerHTML = html;
+
+  /* --- رسم التنفيذ --- */
+  var ev = parseFloat($("feesExecVal").value) || 0;
+  var tas = parseFloat($("feesExecTasaloh").value);
+  if(!(tas >= 0)) tas = ev * 2 / 3;
+  var edeg = parseFloat($("feesExecDeg").value) || 0;
+  var erep = parseFloat($("feesExecRep").value) || 1;
+  var execFee = feesNisbi(ev) / 3 * erep, execServices = execFee / 2;
+  var efixed = $("feesExecFixed").checked ? edeg : 0;
+  var etawkeel = $("feesExecTawkeel").checked ? 2.9 : 0;
+  var eshaheed = $("feesExecShaheed").checked ? 5 : 0;
+  html = "";
+  html += feesRow("قيمة التصالح (ثلثا المبلغ)", feesFmt(tas));
+  html += feesRow("نسبي التنفيذ (ثلث النسبي)", feesFmt(execFee));
+  html += feesRow("خدمات", feesFmt(execServices));
+  html += feesRow("ثابت", feesFmt(efixed));
+  html += feesRow("دمغة توكيل", feesFmt(etawkeel));
+  html += feesRow("دمغة الشهيد", feesFmt(eshaheed));
+  html += feesRow("إجمالي الرسم", feesFmt(execFee + execServices), true);
+  html += feesRow("الإجمالي", feesFmt(execFee + execServices + efixed + etawkeel + eshaheed), true);
+  $("feesOutExec").innerHTML = html;
+
+  /* --- توريد المبالغ المحصلة للخزينة --- */
+  var tv = parseFloat($("feesTawVal").value) || 0;
+  var trate = parseFloat($("feesTawRate").value);
+  if(!(trate >= 0)) trate = 2;
+  html = "";
+  html += feesRow("نوع التحصيل", $("feesTawType").value);
+  html += feesRow("المبلغ المحصل", feesFmt(tv));
+  html += feesRow("رسم التوريد (" + trate + "% استرشادي)", feesFmt(tv * trate / 100), true);
+  html += feesRow("الصافي المورّد بعد الرسم", feesFmt(tv - tv * trate / 100), true);
+  html += '<div class="calcsmall">استرشادي — يراجع قلم الكتاب/الخزينة في النسبة المطبقة.</div>';
+  $("feesOutTawreed").innerHTML = html;
+
+  /* --- متجمد نفقة --- */
+  var nv = parseFloat($("feesNafqaVal").value) || 0;
+  var nm = parseFloat($("feesNafqaMonths").value) || 0;
+  var months = nm, days = 0;
+  var df = $("feesNafqaFrom").value, dt = $("feesNafqaTo").value;
+  if(df && dt){
+    var a = new Date(df), b = new Date(dt);
+    if(b > a){
+      months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+      var anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate());
+      if(anchor > b){ months--; anchor = new Date(a.getFullYear(), a.getMonth() + months, a.getDate()); }
+      days = Math.round((b - anchor) / 86400000);
+    }
+  }
+  var total = nv * (months + days / 30);
+  var nrep = parseFloat($("feesNafqaRep").value) || 1;
+  var nis = feesNisbi(total) / 3 * nrep, serv = nis / 2;
+  var nfixed = $("feesNafFixed").checked ? 2.5 : 0;
+  var ntawkeel = $("feesNafTawkeel").checked ? 2.9 : 0;
+  var nshaheed = $("feesNafShaheed").checked ? 5 : 0;
+  html = "";
+  html += feesRow("عدد الشهور", months);
+  html += feesRow("عدد الأيام", days);
+  html += feesRow("إجمالي المبلغ (متجمد النفقة)", feesFmt(total), true);
+  html += feesRow("نسبي", feesFmt(nis));
+  html += feesRow("خدمات", feesFmt(serv));
+  html += feesRow("ثابت", feesFmt(nfixed));
+  html += feesRow("دمغة توكيل", feesFmt(ntawkeel));
+  html += feesRow("دمغة الشهيد", feesFmt(nshaheed));
+  html += feesRow("الإجمالي", feesFmt(nis + serv + nfixed + ntawkeel + nshaheed), true);
+  $("feesOutNafqa").innerHTML = html;
+
+  /* --- رسم الإيداع --- */
+  var iv = parseFloat($("feesIdaVal").value) || 0;
+  var irate = parseFloat($("feesIdaRate").value);
+  if(!(irate >= 0)) irate = 1;
+  html = "";
+  html += feesRow("نوع الإيداع", $("feesIdaType").value);
+  html += feesRow("قيمة المبلغ المودع", feesFmt(iv));
+  html += feesRow("رسم الإيداع (" + irate + "% — المادة 38)", feesFmt(iv * irate / 100), true);
+  html += '<div class="calcsmall">على النقود والسندات والمجوهرات المودعة خزينة المحكمة، ويشمل محضر الإيداع وصورته.</div>';
+  $("feesOutIdaa").innerHTML = html;
+
+  /* --- رسوم قلم المحضرين --- */
+  var papers = parseFloat($("feesMohPapers").value) || 0;
+  var persons = parseFloat($("feesMohPersons").value) || 1;
+  var mrate = parseFloat($("feesMohDeg").value) || 0;
+  html = "";
+  html += feesRow("نوع الإجراء", $("feesMohType").value);
+  html += feesRow("رسم الورقة الواحدة", feesFmt(mrate));
+  html += feesRow("عدد الأوراق × المعلن إليهم", papers + " × " + persons);
+  html += feesRow("رسم الإعلان", feesFmt(papers * persons * mrate), true);
+  html += '<div class="calcsmall">رسم مقرر عن كل ورقة من أصل الإعلان حسب درجة المحكمة — استرشادي، ولا يشمل مصاريف الانتقال.</div>';
+  $("feesOutMohdareen").innerHTML = html;
 }
-["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg", "feesExecRep", "feesExecFixed", "feesExecTawkeel", "feesExecShaheed", "feesNafqaFrom", "feesNafqaTo", "feesNafqaRep"].forEach(function(id){
+["feesKind", "feesVal", "feesUnknown", "feesDeg", "feesTogAbnia", "feesTogAt3ab", "feesTogShaheed", "feesTogMehan", "feesTogVat", "feesExecVal", "feesExecTasaloh", "feesExecDeg", "feesExecRep", "feesExecFixed", "feesExecTawkeel", "feesExecShaheed", "feesTawVal", "feesTawType", "feesTawRate", "feesNafqaVal", "feesNafqaMonths", "feesNafqaFrom", "feesNafqaTo", "feesNafqaRep", "feesNafFixed", "feesNafTawkeel", "feesNafShaheed", "feesIdaVal", "feesIdaType", "feesIdaRate", "feesMohType", "feesMohDeg", "feesMohPapers", "feesMohPersons"].forEach(function(id){
   $(id).addEventListener("input", feesCalc);
   $(id).addEventListener("change", feesCalc);
 });
-
 
 /* ===== روابط رسمية سريعة ===== */
 var LINKS = [
