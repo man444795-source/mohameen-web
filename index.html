@@ -730,12 +730,21 @@ body{padding-bottom:88px}
       <div id="feesExecBox" style="display:none">
         <label class="calclabel">مبلغ التنفيذ (بالجنيه)</label>
         <input type="number" id="feesExecVal" class="calcinput" min="0" placeholder="اكتب المبلغ هنا">
-        <label class="calclabel">درجة التنفيذ</label>
+        <label class="calclabel">نوع التنفيذ</label>
         <select id="feesExecDeg" class="calcinput">
-          <option value="1">جزئية — ثابت 1 جنيه</option>
-          <option value="2.5">ابتدائية واستئناف ونقض — ثابت 2.5 جنيه</option>
-          <option value="2.5">عقود رسمية وإشهادات — ثابت 2.5 جنيه</option>
+          <option value="2.5">كلي — ثابت 2.5 جنيه</option>
+          <option value="1">جزئي — ثابت 1 جنيه</option>
+          <option value="1">تنفيذ شرعي — ثابت 1 جنيه</option>
         </select>
+        <label class="calclabel">مرحلة التنفيذ</label>
+        <select id="feesExecRep" class="calcinput">
+          <option value="1">أول مرة</option>
+          <option value="0.333333">إعادة تنفيذ (يخفّض لثلثه)</option>
+        </select>
+        <label class="calclabel"><input type="checkbox" id="feesExecFixed" checked> الثابت</label>
+        <label class="calclabel"><input type="checkbox" id="feesExecTawkeel" checked> دمغة التوكيل (2.90)</label>
+        <label class="calclabel"><input type="checkbox" id="feesExecShaheed" checked> دمغة الشهيد (5)</label>
+        <div class="calcsmall">دمغة التوكيل: 90 قرش اتساع + 2 جنيه تنمية موارد. يمكنك التحكم في الثابت ودمغة التوكيل والشهيد بالحذف أو الإضافة.</div>
       </div>
       <div id="feesNafqaBox" style="display:none">
         <label class="calclabel">النفقة الشهرية (بالجنيه)</label>
@@ -4363,13 +4372,20 @@ function feesCalc(){
   } else if(kind === "exec"){
     var ev = parseFloat($("feesExecVal").value) || 0;
     var deg = parseFloat($("feesExecDeg").value) || 0;
-    var execFee = feesNisbi(ev) / 3, execServices = execFee / 2;
-    html += feesRow("رسم التنفيذ (ثلث النسبي)", feesFmt(execFee));
-    html += feesRow("رسم الخدمات (نصف رسم التنفيذ)", feesFmt(execServices));
-    html += feesRow("الرسم الثابت حسب الدرجة", feesFmt(deg));
-    html += feesRow("الإجمالي", feesFmt(execFee + execServices + deg), true);
-    html += '<div class="calcsmall">إعادة التنفيذ على النوع الواحد يخفّض الرسم لثلثه.</div>';
-    } else if(kind === "tawreed"){
+    var rep = parseFloat($("feesExecRep").value) || 1;
+    var execFee = feesNisbi(ev) / 3 * rep, execServices = execFee / 2;
+    var fixed = $("feesExecFixed").checked ? deg : 0;
+    var tawkeel = $("feesExecTawkeel").checked ? 2.9 : 0;
+    var shaheed = $("feesExecShaheed").checked ? 5 : 0;
+    html += feesRow("قيمة التصالح (ثلثا المبلغ)", feesFmt(ev * 2 / 3));
+    html += feesRow("نسبي التنفيذ (ثلث النسبي)", feesFmt(execFee));
+    html += feesRow("خدمات", feesFmt(execServices));
+    html += feesRow("ثابت", feesFmt(fixed));
+    html += feesRow("دمغة توكيل", feesFmt(tawkeel));
+    html += feesRow("دمغة الشهيد", feesFmt(shaheed));
+    html += feesRow("إجمالي الرسم", feesFmt(execFee + execServices), true);
+    html += feesRow("الإجمالي", feesFmt(execFee + execServices + fixed + tawkeel + shaheed), true);
+  } else if(kind === "tawreed"){
     var tv = parseFloat($("feesAmt").value) || 0;
     html += feesRow("رسم التوريد (2% استرشادي)", feesFmt(tv * 0.02), true);
     html += '<div class="calcsmall">استرشادي — يراجع قلم الكتاب/الخزينة في النسبة المطبقة.</div>';
@@ -4389,7 +4405,7 @@ function feesCalc(){
   }
   $("feesOut").innerHTML = html;
 }
-["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg"].forEach(function(id){
+["feesKind", "feesVal", "feesUnknown", "feesExecVal", "feesExecDeg", "feesNafqaVal", "feesNafqaMonths", "feesAmt", "feesMohDeg", "feesExecRep", "feesExecFixed", "feesExecTawkeel", "feesExecShaheed"].forEach(function(id){
   $(id).addEventListener("input", feesCalc);
   $(id).addEventListener("change", feesCalc);
 });
