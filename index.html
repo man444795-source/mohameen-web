@@ -2037,7 +2037,7 @@ function loadFiles(manual){
     files = (d && d.files) || [];
     books = (d && d.books) || [];
     try{ localStorage.setItem(K.cache, JSON.stringify(files)); localStorage.setItem("mc_books_cache", JSON.stringify(books)); }catch(e){}
-    window.__notice = (d && d.notice) || "";
+    window.__notice = (d && d.notice) || ""; window.__ads = (d && d.ads) || []; try{ localStorage.setItem("mc_ads_cache", JSON.stringify(window.__ads)); }catch(e){}
     try{ localStorage.setItem("mc_notice_cache", window.__notice); }catch(e){}
     window.__supportWa = (d && d.support_wa) || "";
     try{ localStorage.setItem("mc_support_wa", window.__supportWa); }catch(e){}
@@ -2057,7 +2057,7 @@ function loadFiles(manual){
     try{ files = JSON.parse(localStorage.getItem(K.cache) || "[]"); }catch(e){ files = []; }
     try{ books = JSON.parse(localStorage.getItem("mc_books_cache") || "[]"); }catch(e){ books = []; }
     window.__newSet = {};
-    try{ window.__notice = localStorage.getItem("mc_notice_cache") || ""; }catch(e){ window.__notice = ""; }
+    try{ window.__notice = localStorage.getItem("mc_notice_cache") || ""; window.__ads = JSON.parse(localStorage.getItem("mc_ads_cache") || "[]"); }catch(e){ window.__notice = ""; }
     try{ window.__supportWa = localStorage.getItem("mc_support_wa") || ""; }catch(e){ window.__supportWa = ""; }
     showNotice();
     buildChips();
@@ -5155,5 +5155,102 @@ setInterval(function(){
 })();
 </script>
 
+<style>
+/* ===== هيدر مدمج بدون صورة كبيرة + شريط إعلانات ===== */
+.heroimg,.herowrap canvas{display:none !important}
+.herowrap{position:relative; max-width:none !important; margin:12px 12px 0 !important; background:linear-gradient(135deg,#16222f,#1d4e79); border:1px solid #2c4258; border-radius:20px; padding:14px 16px 12px; box-shadow:none !important; overflow:visible !important}
+.infostrip{position:static !important; background:transparent !important; justify-content:flex-start !important; padding:0 0 6px !important; color:#9fb3c8 !important; font-size:12.5px}
+.infostrip b{font-size:12.5px}
+.herotext{position:static !important; inset:auto !important; display:block !important; text-align:right !important; padding:0 !important; margin:0 !important; background:transparent !important; border:none !important; pointer-events:auto !important}
+.herotext h1{font-size:21px !important; margin:2px 0 !important; text-shadow:none !important}
+.herotext p{font-size:13px !important; text-shadow:none !important}
+.greetline{font-size:13px}
+#noticeBar,#cNoticeBar{position:static !important; transform:none !important; width:auto !important; max-width:none !important; margin:10px 0 0 !important; padding:7px 12px !important; font-size:13px !important; border-radius:999px !important}
+.adsstrip{margin:10px 12px 0; background:linear-gradient(135deg,#f2c94c,#e0a800); color:#231a00; border-radius:999px; padding:8px 14px; display:none; align-items:center; gap:8px; font-weight:800; font-size:13.5px; cursor:pointer}
+.adsstrip.on{display:flex}
+.adsstrip .adstext{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.adsstrip .adsdots{display:flex; gap:4px}
+.adsstrip .adsdots i{width:6px; height:6px; border-radius:50%; background:rgba(35,26,0,.3); display:block}
+.adsstrip .adsdots i.on{background:#231a00}
+#adsCard{border:2px solid #f2c94c}
+.adsrow{display:flex; gap:8px; margin:8px 0}
+.adsrow input{flex:1}
+.adsrow button{border:none; border-radius:10px; padding:0 14px; background:#5b1220; color:#fff; font-weight:800; cursor:pointer}
+</style>
+<script>
+/* ===== شريط الإعلانات + كارت إدارة الإعلانات ===== */
+(function(){
+var P = "";
+function $(id){ return document.getElementById(id); }
+var strip = document.createElement("div");
+strip.className = "adsstrip"; strip.id = P + "adsStrip";
+strip.innerHTML = '<span>📢</span><span class="adstext"></span><span class="adsdots"></span>';
+var wrap = document.querySelector(".herowrap");
+if(wrap && wrap.parentNode) wrap.parentNode.insertBefore(strip, wrap.nextSibling);
+var ads = [], idx = 0, paused = false, lastKey = "";
+function clean(s){ return String(s||"").replace(/[\u200B\u200C]/g,"").trim(); }
+function currentAds(){
+  var a = P ? window.__cAds : window.__ads;
+  var list = (Array.isArray(a) ? a : []).map(clean).filter(Boolean);
+  if(!list.length){
+    var n = clean(P ? "" : (window.__notice || ""));
+    if(n) list = [n];
+  }
+  return list;
+}
+function renderAds(){
+  var list = currentAds(), key = list.join("|");
+  if(key !== lastKey){ lastKey = key; ads = list; idx = 0; }
+  if(!ads.length){ strip.classList.remove("on"); return; }
+  strip.classList.add("on");
+  strip.querySelector(".adstext").textContent = ads[idx % ads.length];
+  var dots = strip.querySelector(".adsdots"); dots.innerHTML = "";
+  ads.forEach(function(_, i){ var d = document.createElement("i"); if(i === idx % ads.length) d.className = "on"; dots.appendChild(d); });
+}
+window[P + "renderAds"] = renderAds;
+strip.onclick = function(){ paused = !paused; if(!paused){ idx++; renderAds(); } };
+setInterval(function(){ if(!paused && ads.length > 1){ idx++; } renderAds(); }, 4000);
+renderAds();
+if(P === "c" && $("noticeCard") && !$("adsCard")){
+  var card = document.createElement("div");
+  card.className = "card"; card.id = "adsCard";
+  card.innerHTML = '<h2>📢 شريط الإعلانات</h2>' +
+    '<div class="hint">كل سطر إعلان يظهر بالتناوب في الشريط عند العملاء. ضيف أو امسح أو عدّل وبعدين احفظ.</div>' +
+    '<div id="adsRows"></div>' +
+    '<button class="bigbtn" id="adsAdd" style="background:var(--surface2); color:var(--text)">➕ إضافة إعلان</button>' +
+    '<button class="bigbtn goldbtn" id="adsSave">📢 حفظ الإعلانات</button>' +
+    '<div class="status" id="adsStatus"></div>';
+  $("noticeCard").parentNode.insertBefore(card, $("noticeCard").nextSibling);
+  function addRow(val){
+    var row = document.createElement("div"); row.className = "adsrow";
+    var inp = document.createElement("input"); inp.type = "text"; inp.className = "adsInput";
+    inp.placeholder = "نص الإعلان…"; inp.value = val || "";
+    var del = document.createElement("button"); del.type = "button"; del.textContent = "🗑️";
+    del.onclick = function(){ row.remove(); };
+    row.appendChild(inp); row.appendChild(del);
+    $("adsRows").appendChild(row);
+    return inp;
+  }
+  window.__adsAddRow = addRow;
+  $("adsAdd").onclick = function(){ addRow("").focus(); };
+  try{
+    fetchIndexData().then(function(d){
+      var list = (d && Array.isArray(d.ads)) ? d.ads : [];
+      if(list.length) list.forEach(function(a){ addRow(a); }); else addRow("");
+    }).catch(function(){ addRow(""); });
+  }catch(e){ addRow(""); }
+  $("adsSave").onclick = function(){
+    var st = $("adsStatus");
+    var list = Array.prototype.map.call(document.querySelectorAll(".adsInput"), function(i){ return i.value.trim(); }).filter(Boolean);
+    if(typeof getKey === "function" && !getKey()){ st.className = "status err"; st.textContent = "مفتاح النشر مش متفعّل في النسخة دي"; return; }
+    st.className = "status"; st.textContent = "جاري الحفظ...";
+    queueIndexUpdate(function(d){ d.ads = list; }).then(function(){
+      st.className = "status ok"; st.textContent = "اتحفظت الإعلانات ✅ بتظهر عند العملاء دلوقتي";
+      window.__cAds = list; renderAds();
+    }).catch(function(e){ st.className = "status err"; st.textContent = "الحفظ فشل: " + e.message; });
+  };
+}
+})();
+</script>
 </body>
 </html>
