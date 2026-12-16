@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.76</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.77</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -1374,7 +1374,8 @@ if (typeof Moh === 'undefined') {
     save: function(name, b64){ try{ var a=document.createElement('a'); a.href='data:application/octet-stream;base64,'+b64; a.download=name||'file'; a.click(); }catch(e){} },
     share: function(text){ if (navigator.share) { navigator.share({text:text}).catch(function(){}); } else if (navigator.clipboard) { navigator.clipboard.writeText(text); alert('اتنسخ النص، الصقه في أي مكان'); } },
     openExternal: function(url){ window.open(url, '_blank'); },
-    speak: function(text, lang, pitch){ try{ var u=new SpeechSynthesisUtterance(text); u.lang=lang||'ar-EG'; u.pitch=pitch||1; speechSynthesis.speak(u); }catch(e){} },
+    speak: function(text, lang, pitch){ try{ speechSynthesis.cancel(); if(speechSynthesis.resume) speechSynthesis.resume(); var u=new SpeechSynthesisUtterance(text); u.lang=lang||'ar-EG'; u.pitch=pitch||1; u.rate=0.95; var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.replace('_','-').indexOf('ar')===0;}); if(vs.length) u.voice=vs[0]; u.onend=function(){ if(window.__ttsDone) window.__ttsDone(); }; u.onerror=function(){ if(window.__ttsDone) window.__ttsDone(); if(window.onNativeMsg) window.onNativeMsg('القراءة الصوتية مش متاحة على الجهاز ده 🔊'); }; speechSynthesis.speak(u); }catch(e){ if(window.__ttsDone) window.__ttsDone(); } },
+    stopSpeak: function(){ try{ speechSynthesis.cancel(); }catch(e){} if(window.__ttsDone) window.__ttsDone(); },
     listen: function(){ var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR){ alert('التعرف على الصوت غير متاح في هذا المتصفح'); return; } try{ var r=new SR(); r.lang='ar-EG'; r.onresult=function(ev){ var t=ev.results[0][0].transcript; if(window.__voiceResult) window.__voiceResult(t); }; r.start(); }catch(e){} },
     setNavBack: function(){},
     exitApp: function(){}
@@ -4776,34 +4777,68 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function fmt(n){ return (Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function norm(s){ try{ return (P?cNormAr:normAr)(s); }catch(e){ return String(s||"").toLowerCase(); } }
 
-/* ---------- 1) قراءة صوتية ---------- */
-window[P+"speakText"] = function(txt){
-  txt = String(txt||"").replace(/\s+/g," ").trim(); if(!txt) return;
-  window.__lastSpoken = txt;
-  if(window.Moh && Moh.speak){ try{ Moh.speak(txt, "ar-EG", 1); return; }catch(e){} }
-  if("speechSynthesis" in window){
-    try{
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(txt); u.lang = "ar-EG"; u.rate = 0.95;
-      var vs = speechSynthesis.getVoices().filter(function(v){ return v.lang && v.lang.replace("_","-").indexOf("ar") === 0; });
-      if(vs.length) u.voice = vs[0];
-      speechSynthesis.speak(u);
-    }catch(e){}
-  }
-};
+/* ---------- 1) قراءة صوتية (v1.77: إصلاح استمع) ---------- */
+if(!window.onNativeMsg){ window.onNativeMsg = function(m){ try{ toast(m); }catch(e){} }; }
+function ttsResetBtns(){
+  document.querySelectorAll(".ttsbtn[data-speaking]").forEach(function(b){
+    b.removeAttribute("data-speaking"); b.textContent = "🗣️ استمع";
+  });
+  window.__ttsBtn = null;
+}
+window.__ttsDone = function(){ ttsResetBtns(); };
 window[P+"stopSpeak"] = function(){
   window.__lastSpoken = "";
   if(window.Moh && Moh.stopSpeak){ try{ Moh.stopSpeak(); }catch(e){} }
   if("speechSynthesis" in window){ try{ speechSynthesis.cancel(); }catch(e){} }
+  ttsResetBtns();
+};
+window[P+"speakText"] = function(txt, btn){
+  txt = String(txt||"").replace(/\s+/g," ").trim();
+  if(btn && btn.getAttribute("data-speaking")){ window[P+"stopSpeak"](); return; }
+  if(!txt){ try{ toast("مفيش نص يتقري هنا 🔊"); }catch(e){} return; }
+  window.__lastSpoken = txt;
+  ttsResetBtns();
+  if(btn){ btn.setAttribute("data-speaking","1"); btn.textContent = "⏹ جاري القراءة…"; window.__ttsBtn = btn; }
+  if(window.Moh && Moh.speak){
+    try{ Moh.speak(txt, "ar-EG", 1); try{ toast("جاري القراءة 🔊"); }catch(e){} return; }catch(e){}
+  }
+  if("speechSynthesis" in window && window.SpeechSynthesisUtterance){
+    try{
+      speechSynthesis.cancel();
+      if(speechSynthesis.resume) speechSynthesis.resume();
+      var u = new SpeechSynthesisUtterance(txt); u.lang = "ar-EG"; u.rate = 0.95;
+      var pick = function(){
+        var vs = speechSynthesis.getVoices().filter(function(v){ return v.lang && v.lang.replace("_","-").indexOf("ar") === 0; });
+        if(vs.length) u.voice = vs[0];
+        return vs.length;
+      };
+      var hasAr = pick();
+      u.onend = function(){ ttsResetBtns(); };
+      u.onerror = function(){ ttsResetBtns(); try{ toast("القراءة الصوتية مش متاحة على الجهاز ده 🔊"); }catch(e){} };
+      speechSynthesis.speak(u);
+      try{ toast(hasAr ? "جاري القراءة 🔊" : "جاري القراءة… لو الصوت مش عربي، فعّل صوت عربي من إعدادات الجهاز 🔊"); }catch(e){}
+      return;
+    }catch(e){}
+  }
+  ttsResetBtns();
+  try{ toast("القراءة الصوتية مش متاحة على الجهاز ده — فعّل تحويل النص إلى كلام بالعربي من الإعدادات 🔊"); }catch(e){}
 };
 function injectTts(root){
   (root||document).querySelectorAll(".fcard:not([data-tts]), .glossrow:not([data-tts])").forEach(function(card){
     card.setAttribute("data-tts","1");
-    var src = card.querySelector(".fbtext") || card;
     var bar = document.createElement("div");
     bar.className = "ttsbar"; bar.style.cssText = "display:flex; gap:8px; margin-top:8px";
-    var b1 = document.createElement("button"); b1.className = "abtn ttsbtn"; b1.textContent = "🔊 استمع";
-    b1.onclick = function(){ window[P+"speakText"](src.textContent); };
+    var b1 = document.createElement("button"); b1.className = "abtn ttsbtn"; b1.textContent = "🗣️ استمع";
+    b1.onclick = function(){
+      var src = card.querySelector(".fbtext");
+      var txt = src ? src.textContent : "";
+      if(!txt || !txt.trim()){
+        var clone = card.cloneNode(true);
+        clone.querySelectorAll(".ttsbar,.cmbox,button").forEach(function(n){ n.remove(); });
+        txt = clone.textContent;
+      }
+      window[P+"speakText"](txt, b1);
+    };
     var b2 = document.createElement("button"); b2.className = "abtn ttsstop"; b2.textContent = "⏹ إيقاف";
     b2.onclick = function(){ window[P+"stopSpeak"](); };
     bar.appendChild(b1); bar.appendChild(b2); card.appendChild(bar);
@@ -4813,6 +4848,7 @@ try{
   new MutationObserver(function(){ injectTts(document); }).observe(document.body, {childList:true, subtree:true});
 }catch(e){}
 injectTts(document);
+
 
 /* ---------- 2) خريطة محاكم تفاعلية ---------- */
 var DAK = P ? "cDak" : "dak";
@@ -5131,7 +5167,7 @@ if($(P+"qtListen")) $(P+"qtListen").onclick = function(){
   window[P+"speakText"](txt);
 };
 setInterval(function(){
-  document.querySelectorAll(".ttsbtn").forEach(function(b){ if(b.textContent.indexOf("🗣️") < 0) b.textContent = "🗣️ استمع"; });
+  document.querySelectorAll(".ttsbtn:not([data-speaking])").forEach(function(b){ if(b.textContent.indexOf("🗣️") < 0) b.textContent = "🗣️ استمع"; });
 }, 1500);
 (function nav(){
   var nav = $(P ? "cBottomNav" : "bottomNav"); if(!nav) return;
