@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.75</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.76</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -5252,5 +5252,45 @@ if(P === "c" && $("noticeCard") && !$("adsCard")){
 }
 })();
 </script>
+
+<style>
+/* ===== إصلاح تباين الليلي الكحلي v176: نصوص وأيقونات واضحة ===== */
+header.top{background:#16222f !important; color:#eef4f8 !important; border-bottom:1px solid #2c4258 !important}
+header.top .t, header.top .t *{color:#eef4f8 !important}
+header.top .iconbtn, .iconbtn{background:#22344a !important; color:#f2c94c !important; border:1.5px solid #3d5a78 !important; box-shadow:none !important; font-size:19px !important; min-width:42px; min-height:42px}
+.tabs{background:#16222f !important; border:1px solid #2c4258 !important}
+.tab{background:#1b2836 !important; color:#c7d5e0 !important; border:1px solid #2c4258 !important}
+.tab.on{background:#f2c94c !important; color:#101820 !important; border-color:#f2c94c !important; font-weight:900 !important}
+h1,h2,h3,h4,.card h2,.mhead,.cathead,.qt-head,#cLvTitle,.stile .snm,.strow b,.fbname,.ft{color:#eef4f8 !important}
+.cathead{color:#f2c94c !important}
+.hint,.empty,.status,.fbtime,.fd,.muted,label,.glink,.glink2{color:#b9cbdc !important}
+a{color:#f2c94c !important}
+.chip,.seg button,.vchip{background:#22344a !important; color:#eef4f8 !important; border:1px solid #3d5a78 !important}
+.chip.on,.seg button.on,.vchip.on{background:#f2c94c !important; color:#101820 !important; border-color:#f2c94c !important}
+.bigbtn,.openbtn,.gbtn,.courtbtn,.tbtn,.chatbtn2,.quizagain,#libBtn,#favBtn{background:linear-gradient(135deg,#f2c94c,#e8a317) !important; color:#101820 !important; border:none !important}
+.bigbtn.goldbtn{background:linear-gradient(135deg,#f2c94c,#e8a317) !important; color:#101820 !important}
+.abtn,.pinbtn,.favbtn{background:#22344a !important; color:#eef4f8 !important; border:1px solid #3d5a78 !important}
+.favbtn.on{background:#f2c94c !important; color:#101820 !important}
+.featbtn{color:#eef4f8 !important; border:1px solid #2c4258 !important}
+.featbtn .tl{color:#eef4f8 !important}
+input,select,textarea{background:#16222f !important; color:#eef4f8 !important; border:1.5px solid #3d5a78 !important}
+input::placeholder,textarea::placeholder{color:#9fb3c8 !important; opacity:1 !important}
+option{background:#16222f; color:#eef4f8}
+.fbbar button{color:#c7d5e0 !important}
+.fbbar button.on{color:#f2c94c !important}
+.cmtext,.cmname,.cmtime,.cmbox,.comment{color:#eef4f8 !important}
+.cmtime,.cmmeta{color:#9fb3c8 !important}
+.tipcard{background:#1b2836 !important; color:#eef4f8 !important; border:1px solid #2c4258 !important}
+.tiptitle{color:#f2c94c !important}
+.tiptext{color:#eef4f8 !important}
+[style*="color:var(--navy)"],[style*="color: var(--navy)"]{color:#eef4f8 !important}
+[style*="background:var(--surface2)"]{background:#22344a !important; color:#eef4f8 !important}
+.mcount,.agbadge{background:#f2c94c !important; color:#101820 !important}
+#gate h1{color:#eef4f8 !important}
+.gcard{background:#1b2836 !important; color:#eef4f8 !important}
+.backBtn,.backbtn{color:#101820 !important}
+.nvbtn{color:#c7d5e0 !important}
+.nvbtn.on{color:#f2c94c !important}
+</style>
 </body>
 </html>
