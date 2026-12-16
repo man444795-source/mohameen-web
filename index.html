@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.74</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.75</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -5024,32 +5024,7 @@ window[P+"smartAnswer"] = smartAnswer;
 </script>
 
 <style>
-/* ===== تصميم داخلي جديد v1.74 ===== */
-.herotext{background:linear-gradient(135deg,#0f2a4a,#1d4e79); color:#fff; border-radius:20px; padding:18px 16px; margin:12px; box-shadow:0 14px 32px -12px rgba(15,42,74,.55); text-align:right; transition:all .25s ease}
-.herotext h1{color:#fff; margin:2px 0; font-size:24px}
-.herotext p{color:#cfe0f2; margin:2px 0 6px}
-.herotext .seasongreet{color:#f5d76e !important; font-weight:800; display:block !important}
-.greetline{color:#f5d76e; font-weight:800; font-size:14px}
-.searchbar input,.csearch{border-radius:999px !important; border:1.5px solid #d4a017 !important; box-shadow:0 6px 20px -8px rgba(15,42,74,.35)}
-.rolltoday{margin:12px; background:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 10px 28px -12px rgba(15,42,74,.28); border:1px solid #eee3c8; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease}
-.rolltoday:active{transform:scale(.985)}
-.rolltoday .rt-head{display:flex; justify-content:space-between; align-items:center; font-weight:900; color:#0f2a4a}
-.rolltoday .rt-new{background:#c0392b; color:#fff; border-radius:999px; padding:2px 10px; font-size:12px}
-.rolltoday .rt-title{font-weight:800; font-size:17px; margin:6px 0 2px}
-.rolltoday .rt-meta{color:#7a8699; font-size:13px}
-.quicktools{margin:4px 12px 12px}
-.quicktools .qt-head{font-weight:900; color:#0f2a4a; margin:6px 2px 10px; font-size:17px}
-.quicktools .qt-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
-.quicktools .qt-tile{border:none; border-radius:16px; padding:14px 4px; color:#fff; font-family:inherit; font-weight:800; font-size:13.5px; cursor:pointer; box-shadow:0 10px 22px -10px rgba(15,42,74,.5); transition:transform .18s ease}
-.quicktools .qt-tile:active{transform:scale(.96)}
-.quicktools .qt-tile .qti{display:block; font-size:22px; margin-bottom:4px}
-.qt-fees{background:linear-gradient(135deg,#0f2a4a,#1d4e79)}
-.qt-exec{background:linear-gradient(135deg,#5b1220,#8e2434)}
-.qt-lib{background:linear-gradient(135deg,#064e3b,#0b7a55)}
-.qt-listen{background:linear-gradient(135deg,#7c4a03,#b45309)}
-.fcard{background:#fff !important; border-radius:18px !important; box-shadow:0 10px 28px -14px rgba(15,42,74,.30) !important; padding:16px !important; margin:14px 12px !important; transition:box-shadow .2s ease}
-.fbbar button,.abtn{border-radius:999px !important; transition:all .18s ease}
-.cathead{color:#0f2a4a}
+/* ===== تنقل سفلي جديد (الشكل القديم كما هو) ===== */
 #bottomNav,#cBottomNav{background:rgba(255,255,255,.97) !important; border-top:1px solid #e8dfc8 !important}
 .nvbtn .nvl{font-size:12px; font-weight:800}
 .nvbtn.on{color:#0f2a4a}
@@ -5057,74 +5032,11 @@ window[P+"smartAnswer"] = smartAnswer;
 .nvcenter .nvl{position:absolute; bottom:-2px; left:0; right:0; font-size:11px; font-weight:800; color:#0f2a4a}
 </style>
 <script>
-/* ===== تصميم: هيدر + رول اليوم + أدوات سريعة + ناف ===== */
+/* ===== تنقل سفلي: الرئيسية/الأدوات/المكتبة/المساعد/حسابي ===== */
 (function(){
 var P = "";
 function $(id){ return document.getElementById(id); }
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-/* تحية في الهيدر */
-var ht = document.querySelector(".herotext");
-if(ht && !ht.querySelector(".greetline")){
-  var g = document.createElement("div"); g.className = "greetline";
-  var h = new Date().getHours();
-  g.textContent = (h < 12 ? "صباح الخير" : "مساء الخير") + " 👋 أهلًا بيك في";
-  ht.insertBefore(g, ht.firstChild);
-}
-/* رول اليوم + أدوات سريعة بعد البحث */
-var anchor = P ? $("cSearch") : document.querySelector(".searchbar");
-if(anchor && !$(P+"rollToday")){
-  var box = document.createElement("div");
-  box.innerHTML =
-    '<div class="rolltoday" id="' + P + 'rollToday"><div class="rt-head"><span>📌 رول اليوم</span><span class="rt-new" id="' + P + 'rollNew" style="display:none">جديد</span></div>' +
-    '<div class="rt-title" id="' + P + 'rollTitle">جاري تحميل أحدث رول…</div><div class="rt-meta" id="' + P + 'rollMeta"></div></div>' +
-    '<div class="quicktools" id="' + P + 'quickTools"><div class="qt-head">أدوات سريعة</div><div class="qt-grid">' +
-    '<button class="qt-tile qt-fees" id="' + P + 'qtFees"><span class="qti">💰</span>الرسوم</button>' +
-    '<button class="qt-tile qt-exec" id="' + P + 'qtExec"><span class="qti">🧾</span>التنفيذ</button>' +
-    '<button class="qt-tile qt-lib" id="' + P + 'qtLib"><span class="qti">📚</span>المكتبة</button>' +
-    '<button class="qt-tile qt-listen" id="' + P + 'qtListen"><span class="qti">🗣️</span>استمع</button>' +
-    '</div></div>';
-  anchor.parentNode.insertBefore(box, anchor.nextSibling);
-}
-function latestRoll(){
-  var arr = [];
-  try{ arr = (P ? cFiles : files) || []; }catch(e){}
-  var rolls = arr.filter(function(f){ return (f.cat||"").indexOf("رول") >= 0; });
-  return rolls[0] || arr[0] || null;
-}
-function renderRoll(){
-  var f = latestRoll(); if(!f) return;
-  var t = $(P+"rollTitle"), m = $(P+"rollMeta"), nb = $(P+"rollNew");
-  if(!t) return;
-  t.textContent = f.title || "رول الجلسات";
-  var when = "";
-  try{ when = new Date(f.date).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"}); }catch(e){}
-  m.textContent = (f.cat || "عام") + (when ? " • " + when : "");
-  var isToday = false;
-  try{ var d = new Date(f.date), now = new Date(); isToday = d.getDate()===now.getDate() && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); }catch(e){}
-  if(nb) nb.style.display = isToday ? "inline-block" : "none";
-}
-window[P+"renderRoll"] = renderRoll;
-renderRoll(); setInterval(renderRoll, 3000);
-var rollCard = $(P+"rollToday");
-if(rollCard) rollCard.onclick = function(){
-  var f = latestRoll(); if(!f) return;
-  var s = P ? $("cSearch") : $("search");
-  if(s){ s.value = f.title || ""; s.dispatchEvent(new Event("input",{bubbles:true})); }
-  var list = P ? $("cList") : $("list");
-  if(list) list.scrollIntoView({block:"start", behavior:"smooth"});
-};
 function clickId(id){ var el = $(id); if(el) el.click(); }
-if($(P+"qtFees")) $(P+"qtFees").onclick = function(){ clickId(P ? "cFeesBtn" : "feesBtn"); };
-if($(P+"qtExec")) $(P+"qtExec").onclick = function(){
-  clickId(P ? "cFeesBtn" : "feesBtn");
-  setTimeout(function(){ try{ (P ? cFeesOpen : feesOpen)("exec"); }catch(e){} }, 60);
-};
-if($(P+"qtLib")) $(P+"qtLib").onclick = function(){ clickId(P ? "cLibBtn" : "libBtn"); };
-if($(P+"qtListen")) $(P+"qtListen").onclick = function(){
-  var f = latestRoll();
-  var txt = f ? ("رول اليوم: " + (f.title||"") + ". " + (f.desc||"")) : "لسه مفيش رول منشور النهاردة";
-  window[P+"speakText"](txt);
-};
 /* أزرار الاستماع في الكروت: تسمية 🗣️ */
 setInterval(function(){
   document.querySelectorAll(".ttsbtn").forEach(function(b){ if(b.textContent.indexOf("🗣️") < 0) b.textContent = "🗣️ استمع"; });
