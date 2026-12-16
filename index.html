@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.73</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.74</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -4767,5 +4767,390 @@ $("chatFab").onclick = function(){ $("chatBtn").click(); };
 if($("feedView").style.display !== "none") $("chatFab").style.display = "flex";
 
 </script>
-<script>(function(){ var tii = document.querySelector("#chatBtn .tiimg"); if(tii) $("nvChatImg").src = tii.src; $("nvFeed").addEventListener("click", function(){ goFeed(); window.scrollTo({top:0, behavior:"smooth"}); }); $("nvLib").addEventListener("click", function(){ $("libBtn").click(); }); $("nvCal").addEventListener("click", function(){ $("calBtn").click(); }); $("nvTools").addEventListener("click", function(){ goFeed(); setTimeout(function(){ var g = document.querySelector(".featgrid"); if(g) g.scrollIntoView({block:"start", behavior:"smooth"}); }, 80); }); $("nvChat").addEventListener("click", function(){ $("chatBtn").click(); }); })();</script></body>
+<script>(function(){ var tii = document.querySelector("#chatBtn .tiimg"); if(tii) $("nvChatImg").src = tii.src; $("nvFeed").addEventListener("click", function(){ goFeed(); window.scrollTo({top:0, behavior:"smooth"}); }); $("nvLib").addEventListener("click", function(){ $("libBtn").click(); }); $("nvCal").addEventListener("click", function(){ $("calBtn").click(); }); $("nvTools").addEventListener("click", function(){ goFeed(); setTimeout(function(){ var g = document.querySelector(".featgrid"); if(g) g.scrollIntoView({block:"start", behavior:"smooth"}); }, 80); }); $("nvChat").addEventListener("click", function(){ $("chatBtn").click(); }); })();</script><script>
+/* ===== v1.74/v3.1: قراءة صوتية + خريطة محاكم + حاسبة أتعاب + مساعد أذكى ===== */
+(function(){
+var P = "";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function norm(s){ try{ return (P?cNormAr:normAr)(s); }catch(e){ return String(s||"").toLowerCase(); } }
+
+/* ---------- 1) قراءة صوتية ---------- */
+window[P+"speakText"] = function(txt){
+  txt = String(txt||"").replace(/\s+/g," ").trim(); if(!txt) return;
+  window.__lastSpoken = txt;
+  if(window.Moh && Moh.speak){ try{ Moh.speak(txt, "ar-EG", 1); return; }catch(e){} }
+  if("speechSynthesis" in window){
+    try{
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(txt); u.lang = "ar-EG"; u.rate = 0.95;
+      var vs = speechSynthesis.getVoices().filter(function(v){ return v.lang && v.lang.replace("_","-").indexOf("ar") === 0; });
+      if(vs.length) u.voice = vs[0];
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+};
+window[P+"stopSpeak"] = function(){
+  window.__lastSpoken = "";
+  if(window.Moh && Moh.stopSpeak){ try{ Moh.stopSpeak(); }catch(e){} }
+  if("speechSynthesis" in window){ try{ speechSynthesis.cancel(); }catch(e){} }
+};
+function injectTts(root){
+  (root||document).querySelectorAll(".fcard:not([data-tts]), .glossrow:not([data-tts])").forEach(function(card){
+    card.setAttribute("data-tts","1");
+    var src = card.querySelector(".fbtext") || card;
+    var bar = document.createElement("div");
+    bar.className = "ttsbar"; bar.style.cssText = "display:flex; gap:8px; margin-top:8px";
+    var b1 = document.createElement("button"); b1.className = "abtn ttsbtn"; b1.textContent = "🔊 استمع";
+    b1.onclick = function(){ window[P+"speakText"](src.textContent); };
+    var b2 = document.createElement("button"); b2.className = "abtn ttsstop"; b2.textContent = "⏹ إيقاف";
+    b2.onclick = function(){ window[P+"stopSpeak"](); };
+    bar.appendChild(b1); bar.appendChild(b2); card.appendChild(bar);
+  });
+}
+try{
+  new MutationObserver(function(){ injectTts(document); }).observe(document.body, {childList:true, subtree:true});
+}catch(e){}
+injectTts(document);
+
+/* ---------- 2) خريطة محاكم تفاعلية ---------- */
+var DAK = P ? "cDak" : "dak";
+function dakData(){ return (P ? (typeof cDakDATA!=="undefined"?cDakDATA:[]) : (typeof dakDATA!=="undefined"?dakDATA:[])); }
+window[P+"dakDirections"] = function(name, city){
+  var u = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(name + " " + city + " الدقهلية مصر");
+  window.__lastDirections = u;
+  if(window.Moh && Moh.openExternal) Moh.openExternal(u); else window.open(u, "_blank");
+  return u;
+};
+window[P+"dakRender2"] = function(){
+  var list = $(DAK+"List"); if(!list) return;
+  var q = norm(($(P+"dakSearch")||{}).value || "");
+  var f = ($(P+"dakFilter")||{}).value || "all";
+  var rows = dakData().slice().sort(function(a,b){ return (a[1]+a[0]).localeCompare(b[1]+b[0], "ar"); }).filter(function(x){
+    if(f !== "all" && norm(x[2]).indexOf(norm(f)) < 0 && norm(x[0]).indexOf(norm(f)) < 0) return false;
+    if(q && norm(x[0]+" "+x[1]+" "+x[2]).indexOf(q) < 0) return false;
+    return true;
+  });
+  list.innerHTML = rows.length ? rows.map(function(x){
+    return '<div class="courtrow" style="display:flex; align-items:center; gap:10px"><div class="courtinfo" style="flex:1"><div class="courtname">🏛️ ' + esc(x[0]) + '</div><div class="courtCity">' + esc(x[2]) + ' — ' + esc(x[1]) + '</div></div>' +
+      '<button class="abtn dakdir" data-name="' + esc(x[0]) + '" data-city="' + esc(x[1]) + '">🧭 اتجاهات</button></div>';
+  }).join("") : '<div class="empty">مفيش محكمة مطابقة لبحثك</div>';
+  list.querySelectorAll(".dakdir").forEach(function(b){
+    b.onclick = function(){ window[P+"dakDirections"](b.getAttribute("data-name"), b.getAttribute("data-city")); };
+  });
+};
+(function setupDak(){
+  var list = $(DAK+"List"); if(!list || $(P+"dakSearch")) return;
+  var ctl = document.createElement("div");
+  ctl.innerHTML = '<input id="' + P + 'dakSearch" class="calcinput" type="search" placeholder="🔍 دور على محكمة أو مدينة..." style="margin-bottom:8px">' +
+    '<select id="' + P + 'dakFilter" class="calcinput" style="margin-bottom:10px">' +
+    '<option value="all">كل الأنواع</option><option value="جزئية">جزئية</option><option value="ابتدائية">ابتدائية</option>' +
+    '<option value="أسرة">أسرة</option><option value="اقتصادية">اقتصادية</option><option value="استئناف">استئناف</option>' +
+    '<option value="نيابة">نيابات</option><option value="إداري">قضاء إداري</option></select>';
+  list.parentNode.insertBefore(ctl, list);
+  $(P+"dakSearch").addEventListener("input", window[P+"dakRender2"]);
+  $(P+"dakFilter").addEventListener("change", window[P+"dakRender2"]);
+  var btn = $(DAK+"Btn");
+  if(btn) btn.addEventListener("click", function(){ setTimeout(window[P+"dakRender2"], 30); });
+  window[P+"dakRender2"]();
+})();
+
+/* ---------- رسوم تقديرية (نفس منطق حاسبة الرسوم) ---------- */
+function nisbi(v){ v=Math.max(0,v||0); var f=Math.min(v,250)*0.02;
+  if(v>250) f+=(Math.min(v,2000)-250)*0.03;
+  if(v>2000) f+=(Math.min(v,4000)-2000)*0.04;
+  if(v>4000) f+=(v-4000)*0.05; return f; }
+function feesTotalPaid(v){
+  var cap = v<=40000?1000 : v<=100000?2000 : v<=1000000?5000 : 10000;
+  var adv = nisbi(Math.min(v,cap));
+  var deg = v<=200000?0:1;
+  return adv + adv/2 + 1.5 + [50,75,100][deg] + 5 + [15,30,45][deg] + [20,40,60][deg];
+}
+window[P+"feesTotalPaid"] = feesTotalPaid;
+
+/* ---------- 3) حاسبة أتعاب ---------- */
+var AT3AB_DEF = { civil:{pct:10,min:5000}, criminal:{pct:0,min:10000}, family:{pct:5,min:5000}, commercial:{pct:10,min:10000}, admin:{pct:5,min:7000}, exec:{pct:5,min:3000} };
+function at3abCalc(){
+  var kind = $(P+"at3abKind").value, v = parseFloat($(P+"at3abVal").value)||0;
+  var pct = parseFloat($(P+"at3abPct").value); if(!(pct>=0)) pct = AT3AB_DEF[kind].pct;
+  var min = parseFloat($(P+"at3abMin").value); if(!(min>=0)) min = AT3AB_DEF[kind].min;
+  var degMul = parseFloat($(P+"at3abDeg").value)||1;
+  var advPct = parseFloat($(P+"at3abAdvPct").value); if(!(advPct>=0)) advPct = 50;
+  var other = parseFloat($(P+"at3abOther").value)||0;
+  var fees = v>0 ? feesTotalPaid(v) : 0;
+  var base = Math.max(v*pct/100, min);
+  var at3ab = base*degMul;
+  var adv = at3ab*advPct/100, rest = at3ab-adv;
+  var total = at3ab + fees + other;
+  function row(l,val,b){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 2px;' + (b?'font-weight:800;':'') + '"><span>'+l+'</span><span>'+fmt(val)+' جنيه</span></div>'; }
+  $(P+"at3abOut").innerHTML =
+    row("الأتعاب التقديرية ("+pct+"% من القيمة، حد أدنى "+fmt(min)+")", at3ab, true) +
+    row("المقدم ("+advPct+"%)", adv) + row("المؤخر", rest) +
+    row("رسوم قضائية تقديرية عند الرفع", fees) +
+    row("مصاريف أخرى", other) +
+    row("الإجمالي التقديري", total, true) +
+    '<div class="calcsmall">⚠️ تقدير استرشادي فقط — الأتعاب اتفاق بين المحامي والموكل، وليست تسعيرة رسمية.</div>';
+  return {at3ab:at3ab, adv:adv, rest:rest, fees:fees, total:total};
+}
+window[P+"at3abCalc"] = at3abCalc;
+(function setupAt3ab(){
+  if($(P+"at3abView")) return;
+  var view = document.createElement("div");
+  view.id = P+"at3abView";
+  view.style.cssText = "display:none; position:fixed; inset:0; z-index:900; overflow:auto; background:var(--bg,#f6f1e7); padding:16px";
+  view.innerHTML = '<div class="wrap" style="max-width:640px;margin:auto">' +
+    '<button class="backbtn" id="' + P + 'at3abBack"><span class="bkc">❯</span> رجوع</button>' +
+    '<div class="card quizcard"><div class="quizhead"><span>⚖️ حاسبة أتعاب تقديرية</span></div>' +
+    '<label>نوع القضية</label><select id="' + P + 'at3abKind" class="calcinput">' +
+    '<option value="civil">مدني</option><option value="criminal">جنائي</option><option value="family">أسرة</option>' +
+    '<option value="commercial">تجاري</option><option value="admin">إداري</option><option value="exec">تنفيذ</option></select>' +
+    '<label>قيمة النزاع (اختياري، بالجنيه)</label><input id="' + P + 'at3abVal" class="calcinput" type="number" inputmode="decimal" placeholder="مثال: 100000">' +
+    '<label>درجة المحكمة</label><select id="' + P + 'at3abDeg" class="calcinput">' +
+    '<option value="1">جزئية</option><option value="1.25">ابتدائية</option><option value="1.5">استئناف</option><option value="2">نقض</option></select>' +
+    '<label>نسبة الأتعاب % (استرشادية، قابلة للتعديل)</label><input id="' + P + 'at3abPct" class="calcinput" type="number" inputmode="decimal" value="10">' +
+    '<label>حد أدنى للأتعاب (جنيه)</label><input id="' + P + 'at3abMin" class="calcinput" type="number" inputmode="decimal" value="5000">' +
+    '<label>نسبة المقدم %</label><input id="' + P + 'at3abAdvPct" class="calcinput" type="number" inputmode="decimal" value="50">' +
+    '<label>مصاريف أخرى تقديرية (جنيه)</label><input id="' + P + 'at3abOther" class="calcinput" type="number" inputmode="decimal" placeholder="0">' +
+    '<div id="' + P + 'at3abOut" class="calcout" style="margin-top:12px"></div>' +
+    '<div class="calhint">الأتعاب اتفاق بين المحامي والموكل — النسب والحدود هنا استرشادية قابلة للتعديل وليست تسعيرة رسمية.</div>' +
+    '</div></div>';
+  document.body.appendChild(view);
+  ["Kind","Val","Deg","Pct","Min","AdvPct","Other"].forEach(function(k){
+    var el = $(P+"at3ab"+k);
+    el.addEventListener("input", at3abCalc); el.addEventListener("change", at3abCalc);
+  });
+  $(P+"at3abKind").addEventListener("change", function(){
+    var d = AT3AB_DEF[this.value]; $(P+"at3abPct").value = d.pct; $(P+"at3abMin").value = d.min; at3abCalc();
+  });
+  $(P+"at3abBack").onclick = function(){ view.style.display = "none"; };
+  var feesBtn = $(P ? "cFeesBtn" : "feesBtn");
+  if(feesBtn && feesBtn.parentNode){
+    var tile = document.createElement("button");
+    tile.id = P+"at3abBtn";
+    tile.className = feesBtn.className;
+    tile.innerHTML = '<span class="' + (P?"cti":"ti") + '">⚖️</span><span class="' + (P?"ctl":"tl") + '">حاسبة أتعاب</span>';
+    tile.onclick = function(){ view.style.display = "block"; at3abCalc(); };
+    feesBtn.parentNode.insertBefore(tile, feesBtn.nextSibling);
+  }
+  at3abCalc();
+})();
+
+/* ---------- 4) مساعد أذكى ---------- */
+function botSay(t){ (P?cAddMsg:addMsg)("bot", t); }
+function parseAmount(n){
+  var s = n.replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/,/g,"");
+  var m = s.match(/(\d+(?:\.\d+)?)\s*(الف|ألف|مليون)?/);
+  if(!m) return 0;
+  var v = parseFloat(m[1]);
+  if(m[2] && m[2].indexOf("مليون")>=0) v *= 1000000;
+  else if(m[2]) v *= 1000;
+  return v;
+}
+function smartAnswer(q){
+  var n = norm(q);
+  if(/(رسوم|رسم)/.test(n)){
+    var v = parseAmount(n);
+    if(v > 0){
+      botSay("💰 رسوم دعوى بقيمة " + fmt(v) + " جنيه: إجمالي المدفوع عند الرفع حوالي " + fmt(feesTotalPaid(v)) + " جنيه (نسبي مقدم + خدمات + بنود وضرائب قطعية). التفاصيل وباقي الأقسام في أداة «الرسوم القضائية» — رقم استرشادي ويؤكد من قلم الكتاب.");
+      return true;
+    }
+    botSay("💰 قولي قيمة الدعوى (مثال: رسوم دعوى 1000) وأحسبها لك، أو افتح أداة «الرسوم القضائية» فيها كل الأقسام.");
+    return true;
+  }
+  if(/(مواريث|ميراث|تركه|ورث)/.test(n)){
+    botSay("📜 لحساب المواريث افتح أداة «حساب المواريث» في حاسبات قانونية: دخّل الورثة وأعدادهم وقيمة التركة، وهتطلع الأنصبة بالكسور والمبلغ مع العول والرد والمحجوبين. النتيجة استرشادية وتؤكد من دار الإفتاء.");
+    return true;
+  }
+  if(/(اتعاب|أتعاب|محامي ياخد|تكلفه قضيه)/.test(n)){
+    botSay("⚖️ فيه أداة «حاسبة أتعاب» جديدة في حاسبات قانونية: اختار نوع القضية وقيمتها والدرجة، وهتديك تقدير استرشادي للمقدم والمؤخر والرسوم. الأتعاب في النهاية اتفاق بين المحامي والموكل.");
+    return true;
+  }
+  if(/(صلاه|مواقيت|اذان|أذان)/.test(n)){
+    try{ (P?cPrayerCalc:prayerCalc)(); }catch(e){}
+    var out = $(P+"prayerOut");
+    var t = out ? out.textContent.replace(/\s+/g," ").trim() : "";
+    botSay("🕌 مواقيت الصلاة النهاردة: " + (t || "افتح أداة «مواقيت الصلاة» في أدوات يومية واختار مدينتك."));
+    return true;
+  }
+  if(/(جلسه|جلسات|اجنده|أجندة|ميعاد قضيتي|اقرب جلسه)/.test(n)){
+    var a = [];
+    try{ a = JSON.parse(localStorage.getItem("mc_agenda") || "[]"); }catch(e){}
+    var today = new Date(); today.setHours(0,0,0,0);
+    var up = a.filter(function(c){ return c.date && new Date(c.date+"T00:00:00") >= today; })
+              .sort(function(x,y){ return String(x.date).localeCompare(String(y.date)); });
+    if(up.length){
+      var c = up[0];
+      botSay("🗂️ أقرب جلسة عندك: قضية " + (c.num||"") + (c.court ? " — " + c.court : "") + " بتاريخ " + c.date + (c.party ? " (" + c.party + ")" : "") + ". كل جلساتك في أداة «أجندة قضايا».");
+    } else {
+      botSay("🗂️ مفيش جلسات جاية مسجلة في أجندتك على الجهاز ده. سجل قضاياك في أداة «أجندة قضايا» وهفكرك بأقرب جلسة.");
+    }
+    return true;
+  }
+  var tools = [
+    [/شهر عقاري|تسجيل عقد/, "🏠 أداة «الشهر العقاري» في حاسبات قانونية تحسب رسم التسجيل وضريبة التصرفات."],
+    [/فايده|فائدة/, "💵 أداة «الفائدة القانونية» تحسب الفائدة المدنية والتجارية."],
+    [/تقادم/, "⏳ أداة «التقادم» فيها مدد التقادم بموادها."],
+    [/حضانه|حضانة/, "👶 أداة «الحضانة» تحسب سن انتهاء الحضانة."],
+    [/نفقه|نفقة/, "👨‍👩‍👧 أداة «حاسبة نفقة» للتقدير الاسترشادي، ومتجمد النفقة جوه «الرسوم القضائية»."],
+    [/زكاه|زكاة/, "💰 أداة «حاسبة الزكاة» في أدوات يومية."],
+    [/دهب|ذهب|دولار|عمله|عملة/, "🥇 أداة «الذهب والعملات» في أدوات يومية."],
+    [/هجري|ميلادي/, "📅 أداة «هجري / ميلادي» للتحويل بين التاريخين."],
+    [/رقم قومي/, "🪪 أداة «الرقم القومي» تستخرج بيانات الرقم بدون حفظه."],
+    [/ترجمه|ترجمة|انجليزي/, "🌐 أداة «ترجمة قانونية» فيها مصطلحات إنجليزي/عربي."],
+    [/محاكم|محكمه|اتجاهات/, "🗺️ أداة «محاكم الدقهلية» فيها بحث وفلتر وزر اتجاهات لكل محكمة."]
+  ];
+  for(var i=0;i<tools.length;i++){ if(tools[i][0].test(n)){ botSay(tools[i][1]); return true; } }
+  return false;
+}
+var origBot = P ? cBotAnswer : botAnswer;
+var wrapped = function(q){ if(smartAnswer(q)) return; return origBot(q); };
+if(P){ cBotAnswer = wrapped; } else { botAnswer = wrapped; }
+window[P+"smartAnswer"] = smartAnswer;
+/* chips اقتراحات */
+(function chips(){
+  var first = document.querySelector(".qchip");
+  if(!first || !first.parentNode || $(P+"smartChips")) return;
+  var holder = document.createElement("span"); holder.id = P+"smartChips";
+  ["💰 رسوم دعوى 1000", "🗂️ أقرب جلسة عندي", "🕌 مواقيت الصلاة", "⚖️ حاسبة الأتعاب فين؟"].forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "qchip smartchip"; b.textContent = t;
+    b.onclick = function(){ (P?cQuickAsk:quickAsk)(b); };
+    holder.appendChild(b);
+  });
+  first.parentNode.appendChild(holder);
+})();
+})();
+</script>
+
+<style>
+/* ===== تصميم داخلي جديد v1.74 ===== */
+.herotext{background:linear-gradient(135deg,#0f2a4a,#1d4e79); color:#fff; border-radius:20px; padding:18px 16px; margin:12px; box-shadow:0 14px 32px -12px rgba(15,42,74,.55); text-align:right; transition:all .25s ease}
+.herotext h1{color:#fff; margin:2px 0; font-size:24px}
+.herotext p{color:#cfe0f2; margin:2px 0 6px}
+.herotext .seasongreet{color:#f5d76e !important; font-weight:800; display:block !important}
+.greetline{color:#f5d76e; font-weight:800; font-size:14px}
+.searchbar input,.csearch{border-radius:999px !important; border:1.5px solid #d4a017 !important; box-shadow:0 6px 20px -8px rgba(15,42,74,.35)}
+.rolltoday{margin:12px; background:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 10px 28px -12px rgba(15,42,74,.28); border:1px solid #eee3c8; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease}
+.rolltoday:active{transform:scale(.985)}
+.rolltoday .rt-head{display:flex; justify-content:space-between; align-items:center; font-weight:900; color:#0f2a4a}
+.rolltoday .rt-new{background:#c0392b; color:#fff; border-radius:999px; padding:2px 10px; font-size:12px}
+.rolltoday .rt-title{font-weight:800; font-size:17px; margin:6px 0 2px}
+.rolltoday .rt-meta{color:#7a8699; font-size:13px}
+.quicktools{margin:4px 12px 12px}
+.quicktools .qt-head{font-weight:900; color:#0f2a4a; margin:6px 2px 10px; font-size:17px}
+.quicktools .qt-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+.quicktools .qt-tile{border:none; border-radius:16px; padding:14px 4px; color:#fff; font-family:inherit; font-weight:800; font-size:13.5px; cursor:pointer; box-shadow:0 10px 22px -10px rgba(15,42,74,.5); transition:transform .18s ease}
+.quicktools .qt-tile:active{transform:scale(.96)}
+.quicktools .qt-tile .qti{display:block; font-size:22px; margin-bottom:4px}
+.qt-fees{background:linear-gradient(135deg,#0f2a4a,#1d4e79)}
+.qt-exec{background:linear-gradient(135deg,#5b1220,#8e2434)}
+.qt-lib{background:linear-gradient(135deg,#064e3b,#0b7a55)}
+.qt-listen{background:linear-gradient(135deg,#7c4a03,#b45309)}
+.fcard{background:#fff !important; border-radius:18px !important; box-shadow:0 10px 28px -14px rgba(15,42,74,.30) !important; padding:16px !important; margin:14px 12px !important; transition:box-shadow .2s ease}
+.fbbar button,.abtn{border-radius:999px !important; transition:all .18s ease}
+.cathead{color:#0f2a4a}
+#bottomNav,#cBottomNav{background:rgba(255,255,255,.97) !important; border-top:1px solid #e8dfc8 !important}
+.nvbtn .nvl{font-size:12px; font-weight:800}
+.nvbtn.on{color:#0f2a4a}
+.nvcenter{position:relative}
+.nvcenter .nvl{position:absolute; bottom:-2px; left:0; right:0; font-size:11px; font-weight:800; color:#0f2a4a}
+</style>
+<script>
+/* ===== تصميم: هيدر + رول اليوم + أدوات سريعة + ناف ===== */
+(function(){
+var P = "";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+/* تحية في الهيدر */
+var ht = document.querySelector(".herotext");
+if(ht && !ht.querySelector(".greetline")){
+  var g = document.createElement("div"); g.className = "greetline";
+  var h = new Date().getHours();
+  g.textContent = (h < 12 ? "صباح الخير" : "مساء الخير") + " 👋 أهلًا بيك في";
+  ht.insertBefore(g, ht.firstChild);
+}
+/* رول اليوم + أدوات سريعة بعد البحث */
+var anchor = P ? $("cSearch") : document.querySelector(".searchbar");
+if(anchor && !$(P+"rollToday")){
+  var box = document.createElement("div");
+  box.innerHTML =
+    '<div class="rolltoday" id="' + P + 'rollToday"><div class="rt-head"><span>📌 رول اليوم</span><span class="rt-new" id="' + P + 'rollNew" style="display:none">جديد</span></div>' +
+    '<div class="rt-title" id="' + P + 'rollTitle">جاري تحميل أحدث رول…</div><div class="rt-meta" id="' + P + 'rollMeta"></div></div>' +
+    '<div class="quicktools" id="' + P + 'quickTools"><div class="qt-head">أدوات سريعة</div><div class="qt-grid">' +
+    '<button class="qt-tile qt-fees" id="' + P + 'qtFees"><span class="qti">💰</span>الرسوم</button>' +
+    '<button class="qt-tile qt-exec" id="' + P + 'qtExec"><span class="qti">🧾</span>التنفيذ</button>' +
+    '<button class="qt-tile qt-lib" id="' + P + 'qtLib"><span class="qti">📚</span>المكتبة</button>' +
+    '<button class="qt-tile qt-listen" id="' + P + 'qtListen"><span class="qti">🗣️</span>استمع</button>' +
+    '</div></div>';
+  anchor.parentNode.insertBefore(box, anchor.nextSibling);
+}
+function latestRoll(){
+  var arr = [];
+  try{ arr = (P ? cFiles : files) || []; }catch(e){}
+  var rolls = arr.filter(function(f){ return (f.cat||"").indexOf("رول") >= 0; });
+  return rolls[0] || arr[0] || null;
+}
+function renderRoll(){
+  var f = latestRoll(); if(!f) return;
+  var t = $(P+"rollTitle"), m = $(P+"rollMeta"), nb = $(P+"rollNew");
+  if(!t) return;
+  t.textContent = f.title || "رول الجلسات";
+  var when = "";
+  try{ when = new Date(f.date).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"}); }catch(e){}
+  m.textContent = (f.cat || "عام") + (when ? " • " + when : "");
+  var isToday = false;
+  try{ var d = new Date(f.date), now = new Date(); isToday = d.getDate()===now.getDate() && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); }catch(e){}
+  if(nb) nb.style.display = isToday ? "inline-block" : "none";
+}
+window[P+"renderRoll"] = renderRoll;
+renderRoll(); setInterval(renderRoll, 3000);
+var rollCard = $(P+"rollToday");
+if(rollCard) rollCard.onclick = function(){
+  var f = latestRoll(); if(!f) return;
+  var s = P ? $("cSearch") : $("search");
+  if(s){ s.value = f.title || ""; s.dispatchEvent(new Event("input",{bubbles:true})); }
+  var list = P ? $("cList") : $("list");
+  if(list) list.scrollIntoView({block:"start", behavior:"smooth"});
+};
+function clickId(id){ var el = $(id); if(el) el.click(); }
+if($(P+"qtFees")) $(P+"qtFees").onclick = function(){ clickId(P ? "cFeesBtn" : "feesBtn"); };
+if($(P+"qtExec")) $(P+"qtExec").onclick = function(){
+  clickId(P ? "cFeesBtn" : "feesBtn");
+  setTimeout(function(){ try{ (P ? cFeesOpen : feesOpen)("exec"); }catch(e){} }, 60);
+};
+if($(P+"qtLib")) $(P+"qtLib").onclick = function(){ clickId(P ? "cLibBtn" : "libBtn"); };
+if($(P+"qtListen")) $(P+"qtListen").onclick = function(){
+  var f = latestRoll();
+  var txt = f ? ("رول اليوم: " + (f.title||"") + ". " + (f.desc||"")) : "لسه مفيش رول منشور النهاردة";
+  window[P+"speakText"](txt);
+};
+/* أزرار الاستماع في الكروت: تسمية 🗣️ */
+setInterval(function(){
+  document.querySelectorAll(".ttsbtn").forEach(function(b){ if(b.textContent.indexOf("🗣️") < 0) b.textContent = "🗣️ استمع"; });
+}, 1500);
+/* الناف السفلي: الرئيسية/الأدوات/المكتبة/المساعد/حسابي */
+(function nav(){
+  var nav = $(P ? "cBottomNav" : "bottomNav"); if(!nav) return;
+  var feed = $(P+"nvFeed") || $("cNvFeed"), lib = $(P+"nvLib") || $("cNvLib"),
+      tools = $(P+"nvTools") || $("cNvTools"), chat = $(P+"nvChat") || $("cNvChat"),
+      cal = $(P+"nvCal") || $("cNvCal");
+  if(feed) feed.style.order = 1;
+  if(tools) tools.style.order = 2;
+  if(lib) lib.style.order = 3;
+  if(chat){ chat.style.order = 4;
+    if(!chat.querySelector(".nvl")){ var s = document.createElement("span"); s.className = "nvl"; s.textContent = "المساعد"; chat.appendChild(s); }
+  }
+  if(cal){
+    var acct = cal.cloneNode(true);
+    acct.style.order = 5;
+    acct.innerHTML = '<span class="nvi">👤</span><span class="nvl">حسابي</span>';
+    acct.onclick = function(){ clickId(P ? "tabAdmin" : "setBtn"); };
+    cal.parentNode.replaceChild(acct, cal);
+  }
+})();
+})();
+</script>
+
+</body>
 </html>
