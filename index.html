@@ -482,6 +482,41 @@ body{padding-bottom:88px}
 .cmpin{font-size:11.5px; font-weight:800; color:var(--accent); margin-bottom:2px}
 .cmreplyto{display:flex; justify-content:space-between; align-items:center; background:var(--surface2,rgba(0,0,0,.05)); border-radius:10px; padding:6px 10px; font-size:13px; font-weight:700; margin-bottom:6px}
 .cmcancel{background:none; border:none; cursor:pointer; font-family:inherit; font-weight:700; color:var(--muted)}
+
+#pzBtn,.ct-puzzle{background:linear-gradient(135deg,#0e7490,#7b1fa2) !important;color:#fff !important}
+.pzcard{background:#1b2836;color:#eef4f8}
+.pzhead{color:#f2c94c}
+.pzstats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pzstat{flex:1;min-width:80px;background:#16222f;border:1px solid #2c4258;border-radius:12px;padding:8px;text-align:center;color:#eef4f8;font-weight:800}
+.pzstat small{display:block;color:#9fb3c8;font-weight:600;font-size:11px}
+.pzdiff{display:flex;gap:8px;margin:10px 0}
+.pzdiff button{flex:1;padding:10px;border-radius:12px;border:1.5px solid #2c4258;background:#16222f;color:#eef4f8;font-weight:800;cursor:pointer;font-family:inherit}
+.pzdiff button.on{background:#f2c94c;color:#231a00;border-color:#f2c94c}
+.pzboard{display:grid;gap:3px;margin:12px auto;max-width:420px}
+.pzpiece{aspect-ratio:1/1;border:2px solid #2c4258;border-radius:8px;cursor:pointer;padding:0;background-repeat:no-repeat;transition:transform .12s}
+.pzpiece.sel{outline:3px solid #f2c94c;outline-offset:-3px;transform:scale(.95)}
+.pzmsg{text-align:center;font-weight:800;min-height:24px;color:#f2c94c}
+.pzrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+.pzprev{width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #2c4258}
+.pzhint{color:#9fb3c8;font-size:12.5px;text-align:center}
+html[data-theme="warm"] .pzcard{background:#ffffff;color:#3a2c12}
+html[data-theme="warm"] .pzhead{color:#8a6d00}
+html[data-theme="warm"] .pzstat{background:#fdf3d7;border-color:#e3cf8f;color:#3a2c12}
+html[data-theme="warm"] .pzstat small{color:#7a6428}
+html[data-theme="warm"] .pzdiff button{background:#ffffff;border-color:#e3cf8f;color:#3a2c12}
+html[data-theme="warm"] .pzdiff button.on{background:#e8a317;color:#3a2c12;border-color:#e8a317}
+html[data-theme="warm"] .pzpiece{border-color:#e3cf8f}
+html[data-theme="warm"] .pzmsg{color:#8a6d00}
+html[data-theme="warm"] .pzhint{color:#7a6428}
+html[data-theme="emerald"] .pzcard{background:#ffffff;color:#123528}
+html[data-theme="emerald"] .pzhead{color:#064e3b}
+html[data-theme="emerald"] .pzstat{background:#e2f2e8;border-color:#cfe8d8;color:#123528}
+html[data-theme="emerald"] .pzstat small{color:#4a6b5c}
+html[data-theme="emerald"] .pzdiff button{background:#ffffff;border-color:#cfe8d8;color:#123528}
+html[data-theme="emerald"] .pzdiff button.on{background:#0b7a55;color:#ffffff;border-color:#0b7a55}
+html[data-theme="emerald"] .pzpiece{border-color:#cfe8d8}
+html[data-theme="emerald"] .pzmsg{color:#064e3b}
+html[data-theme="emerald"] .pzhint{color:#4a6b5c}
 </style>
 </head>
 <body>
@@ -581,12 +616,13 @@ body{padding-bottom:88px}
     <button id="zakatBtn" class="featbtn"><span class="ti">💰</span><span class="tl">حاسبة الزكاة</span></button>
     <button id="pensionBtn" class="featbtn"><span class="ti">🧓</span><span class="tl">المعاش والتأمينات</span></button>
     <button id="quizBtn"><span class="ti">🎮</span><span class="tl">الاختبار</span></button>
+    <button id="pzBtn" class="featbtn"><span class="ti">🧩</span><span class="tl">بازل</span></button>
   </div></div>
   <div class="chips" id="catChips"></div>
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.80</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.81</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -1348,6 +1384,32 @@ body{padding-bottom:88px}
     </div>
   </div>
 </div>
+<div id="pzView" style="display:none">
+  <div class="wrap">
+    <button class="backbtn" onclick="goFeed()"><span class="bkc">❯</span> رجوع للملفات</button>
+    <div class="card quizcard pzcard">
+      <div class="quizhead pzhead"><span>🧩 بازل للتسلية</span></div>
+      <div class="pzhint">دوس على قطعتين عشان تبدّل أماكنهم ورتّب الصورة</div>
+      <div class="pzdiff" id="pzDiff">
+        <button data-pzd="3">سهل 3×3</button>
+        <button data-pzd="4" class="on">متوسط 4×4</button>
+        <button data-pzd="5">صعب 5×5</button>
+      </div>
+      <div class="pzstats">
+        <div class="pzstat"><small>الحركات</small><span id="pzMoves">0</span></div>
+        <div class="pzstat"><small>الوقت</small><span id="pzTime">0:00</span></div>
+        <div class="pzstat"><small>أفضل نتيجة</small><span id="pzBest">—</span></div>
+      </div>
+      <div class="pzboard" id="pzBoard"></div>
+      <div class="pzmsg" id="pzMsg"></div>
+      <div class="pzrow">
+        <img class="pzprev" id="pzPrev" alt="الصورة الأصلية">
+        <button class="quizagain" id="pzRestart">🔀 خلط من جديد</button>
+      </div>
+      <div class="pzhint">الصورة الأصلية على الشمال للمساعدة</div>
+    </div>
+  </div>
+</div>
 <div id="glossView" style="display:none">
   <div class="wrap">
     <button class="backbtn" onclick="goFeed()"><span class="bkc">❯</span> رجوع للملفات</button>
@@ -1671,11 +1733,12 @@ function showView(v){
   $("holidaysView").style.display = v === "holidays" ? "block" : "none";
   $("emergencyView").style.display = v === "emergency" ? "block" : "none";
   $("qrView").style.display = v === "qr" ? "block" : "none";
+  $("pzView").style.display = v === "puzzle" ? "block" : "none";
   $("linksView").style.display = v === "links" ? "block" : "none";
   $("chatView").style.display = v === "chat" ? "block" : "none";
   $("chatFab").style.display = v === "feed" ? "flex" : "none";
   $("bottomNav").style.display = v === "chat" ? "none" : "flex";
-  var __nvm = {feed:"nvFeed", lib:"nvLib", section:"nvLib", cal:"nvCal", calc:"nvTools", court:"nvTools", quiz:"nvTools", gloss:"nvTools", links:"nvTools", fees:"nvTools", maw:"nvTools", shahr:"nvTools", faida:"nvTools", taq:"nvTools", hijri:"nvTools", hadana:"nvTools", nisab:"nvTools", namazeg:"nvTools", agenda:"nvTools", tafqeet:"nvTools", labor:"nvTools", tax:"nvTools", prison:"nvTools", laws:"nvTools", dak:"nvTools", prayer:"nvTools", gold:"nvTools", loan:"nvTools", legalEn:"nvTools", scan:"nvTools", nafaqa:"nvTools", damgha:"nvTools", land:"nvTools", nid:"nvTools", zakat:"nvTools", pension:"nvTools", holidays:"nvTools", emergency:"nvTools", qr:"nvTools", chat:""};
+  var __nvm = {feed:"nvFeed", lib:"nvLib", section:"nvLib", cal:"nvCal", calc:"nvTools", court:"nvTools", quiz:"nvTools", gloss:"nvTools", links:"nvTools", fees:"nvTools", maw:"nvTools", shahr:"nvTools", faida:"nvTools", taq:"nvTools", hijri:"nvTools", hadana:"nvTools", nisab:"nvTools", namazeg:"nvTools", agenda:"nvTools", tafqeet:"nvTools", labor:"nvTools", tax:"nvTools", prison:"nvTools", laws:"nvTools", dak:"nvTools", prayer:"nvTools", gold:"nvTools", loan:"nvTools", legalEn:"nvTools", scan:"nvTools", nafaqa:"nvTools", damgha:"nvTools", land:"nvTools", nid:"nvTools", zakat:"nvTools", pension:"nvTools", holidays:"nvTools", emergency:"nvTools", qr:"nvTools", puzzle:"nvTools", chat:""};
   ["nvFeed","nvLib","nvCal","nvTools"].forEach(function(id){ $(id).classList.toggle("on", __nvm[v] === id); });
   navState();
   if (v === "feed") { window.scrollTo(0, 0); }
@@ -6218,6 +6281,108 @@ html[data-theme="warm"] .gok,html[data-theme="emerald"] .gok{color:#1e7d32 !impo
       };
     }
   }
+})();
+</script>
+
+<script>
+(function(){
+  var states = {};
+  window.__pzStates = states;
+  function pzImgSrc(){
+    var el = document.querySelector('.heroimg') || document.querySelector('img.tiimg');
+    return el ? el.src : '';
+  }
+  function fmt(s){ return Math.floor(s/60) + ':' + ('0' + (s%60)).slice(-2); }
+  function bestKey(n){ return 'mc_puzzle_best_' + n; }
+  function showBest(P){
+    var st = states[P], el = document.getElementById(P+'pzBest');
+    try{
+      var b = JSON.parse(localStorage.getItem(bestKey(st.n)) || 'null');
+      el.textContent = b ? (b.moves + ' حركة · ' + fmt(b.time)) : '—';
+    }catch(e){ el.textContent = '—'; }
+  }
+  function render(P){
+    var st = states[P], board = document.getElementById(P+'pzBoard');
+    board.style.gridTemplateColumns = 'repeat(' + st.n + ',1fr)';
+    board.innerHTML = '';
+    st.order.forEach(function(piece, pos){
+      var b = document.createElement('button');
+      b.className = 'pzpiece' + (st.sel === pos ? ' sel' : '');
+      b.setAttribute('aria-label', 'قطعة ' + (piece+1));
+      var x = piece % st.n, y = Math.floor(piece / st.n);
+      b.style.backgroundImage = 'url("' + st.src + '")';
+      b.style.backgroundSize = (st.n*100) + '% ' + (st.n*100) + '%';
+      b.style.backgroundPosition = (st.n===1?0:(x/(st.n-1)*100)) + '% ' + (st.n===1?0:(y/(st.n-1)*100)) + '%';
+      b.onclick = function(){ pzTap(P, pos); };
+      board.appendChild(b);
+    });
+    document.getElementById(P+'pzMoves').textContent = st.moves;
+    document.getElementById(P+'pzTime').textContent = fmt(st.elapsed);
+  }
+  function solved(st){ return st.order.every(function(v,i){ return v === i; }); }
+  function pzTap(P, pos){
+    var st = states[P];
+    if(!st || st.won) return;
+    if(st.sel === null){ st.sel = pos; render(P); return; }
+    if(st.sel === pos){ st.sel = null; render(P); return; }
+    var t = st.order[st.sel]; st.order[st.sel] = st.order[pos]; st.order[pos] = t;
+    st.sel = null; st.moves++;
+    if(solved(st)){
+      st.won = true;
+      if(st.timer) clearInterval(st.timer);
+      var msg = document.getElementById(P+'pzMsg');
+      msg.textContent = '🎉 برافو! خلصت البازل في ' + st.moves + ' حركة و' + fmt(st.elapsed);
+      try{
+        var b = JSON.parse(localStorage.getItem(bestKey(st.n)) || 'null');
+        if(!b || st.moves < b.moves || (st.moves === b.moves && st.elapsed < b.time)){
+          localStorage.setItem(bestKey(st.n), JSON.stringify({moves: st.moves, time: st.elapsed}));
+          msg.textContent += ' — رقم قياسي جديد 🏆';
+        }
+      }catch(e){}
+      showBest(P);
+      if(window.confettiBurst) try{ confettiBurst(); }catch(e){}
+    }
+    render(P);
+  }
+  function pzStart(P, n){
+    var prev = states[P];
+    if(prev && prev.timer) clearInterval(prev.timer);
+    n = n || (prev ? prev.n : 4);
+    var total = n*n, order, tries = 0;
+    do{
+      order = [];
+      for(var i=0;i<total;i++) order.push(i);
+      for(var j=total-1;j>0;j--){ var k = Math.floor(Math.random()*(j+1)); var t=order[j]; order[j]=order[k]; order[k]=t; }
+      tries++;
+    }while(tries < 50 && (order.every(function(v,idx){return v===idx;}) ||
+           order.filter(function(v,idx){return v!==idx;}).length < total*0.4));
+    var st = states[P] = { n:n, order:order, sel:null, moves:0, elapsed:0, won:false, src:pzImgSrc(), timer:null };
+    document.getElementById(P+'pzPrev').src = st.src;
+    document.getElementById(P+'pzMsg').textContent = '';
+    var diffs = document.querySelectorAll('#'+P+'pzDiff button');
+    diffs.forEach(function(b){ b.classList.toggle('on', +b.getAttribute('data-pzd') === n); });
+    showBest(P);
+    render(P);
+    st.timer = setInterval(function(){
+      var view = document.getElementById(P+'pzView');
+      if(!view || view.style.display === 'none' || st.won) return;
+      st.elapsed++;
+      var el = document.getElementById(P+'pzTime');
+      if(el) el.textContent = fmt(st.elapsed);
+    }, 1000);
+  }
+  window.pzStart = pzStart;
+  function bind(P, openFn){
+    var btn = document.getElementById(P+'pzBtn');
+    if(btn) btn.onclick = function(){ openFn(); pzStart(P); };
+    var rs = document.getElementById(P+'pzRestart');
+    if(rs) rs.onclick = function(){ pzStart(P); };
+    document.querySelectorAll('#'+P+'pzDiff button').forEach(function(b){
+      b.onclick = function(){ pzStart(P, +b.getAttribute('data-pzd')); };
+    });
+  }
+  bind('', function(){ if(window.bview !== undefined) bview = {mode:'puzzle', cat:null}; if(window.showView) showView('puzzle'); });
+  bind('c', function(){ if(window.cShowView) cShowView('puzzle'); });
 })();
 </script>
 </body>
