@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.78</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.79</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -5444,6 +5444,96 @@ html[data-theme="emerald"] #at3abView label,html[data-theme="emerald"] #cat3abVi
 html[data-theme="emerald"] #at3abView .calcinput,html[data-theme="emerald"] #cat3abView .calcinput{background:#ffffff !important;color:#123528 !important;border:1.5px solid #a9d4bc !important}
 html[data-theme="emerald"] #at3abView .calcout,html[data-theme="emerald"] #at3abView .calcout *,html[data-theme="emerald"] #cat3abView .calcout,html[data-theme="emerald"] #cat3abView .calcout *{color:#123528 !important}
 html[data-theme="emerald"] #at3abView .calcsmall,html[data-theme="emerald"] #at3abView .calhint,html[data-theme="emerald"] #cat3abView .calcsmall,html[data-theme="emerald"] #cat3abView .calhint{color:#4a6b5c !important}
+</style>
+<style>
+/* ===== v1.79: تدقيق تباين شامل (٣ ثيمات) — إصلاح نصوص غير مقروءة فقط ===== */
+/* شريط المعلومات/الوصف على تدرج الهيرو الكحلي */
+.infostrip{color:#c7d5e0 !important}
+.herotext p{color:#c7d5e0 !important}
+/* عنوان شاشة القفل + عنوان أقسام الاطلاع في الثيمين الفاتحين (كان أبيض على أبيض) */
+html[data-theme="warm"] #gate h1,html[data-theme="warm"] #cLvTitle{color:#3a2c12 !important}
+html[data-theme="emerald"] #gate h1,html[data-theme="emerald"] #cLvTitle{color:#123528 !important}
+/* تسمية زر المساعد الأوسط على الدائرة الكحلية */
+html[data-theme="warm"] .nvcenter .nvl,html[data-theme="emerald"] .nvcenter .nvl{color:#ffe9a8 !important}
+/* الثيم الدافئ: لون الروابط/المختار كان فاتحًا على أبيض */
+html[data-theme="warm"] a,html[data-theme="warm"] .fbbar button.on,html[data-theme="warm"] .nvbtn.on{color:#8a5a00 !important}
+/* الثيم الدافئ: تحية الهيرو على التدرج الذهبي */
+html[data-theme="warm"] .herotext .seasongreet,html[data-theme="warm"] .greetline{color:#4a3808 !important}
+html[data-theme="warm"] .herotext p{color:#3a2c12 !important}
+/* الزمردي: تحية/وصف الهيرو على التدرج الأخضر */
+html[data-theme="emerald"] .herotext .seasongreet,html[data-theme="emerald"] .greetline{color:#fff3c4 !important}
+html[data-theme="emerald"] .herotext p{color:#eafff3 !important}
+/* placeholders أوضح في الثيمين الفاتحين */
+html[data-theme="warm"] input::placeholder,html[data-theme="warm"] textarea::placeholder{color:#7a6428 !important;opacity:1 !important}
+html[data-theme="emerald"] input::placeholder,html[data-theme="emerald"] textarea::placeholder{color:#4a6b5c !important;opacity:1 !important}
+/* نصوص مضمّنة بلون كحلي على خلفيات فاتحة (بدون خلفية surface2 الغامقة) */
+html[data-theme="warm"] [style*="color:var(--navy)"]:not([style*="background:var(--surface2)"]){color:#3a2c12 !important}
+html[data-theme="emerald"] [style*="color:var(--navy)"]:not([style*="background:var(--surface2)"]){color:#123528 !important}
+/* شارة «عام — كل العملاء» في محرر النشر */
+.fbAud{color:#eef4f8 !important}
+html[data-theme="warm"] .fbAud{color:#3a2c12 !important}
+html[data-theme="emerald"] .fbAud{color:#123528 !important}
+
+/* زر الرجوع: ذهبي بنص غامق (كحلي/دافئ) — أخضر غامق بنص أبيض (زمردي) */
+html[data-theme="emerald"] .backbtn,html[data-theme="emerald"] .backBtn{color:#ffffff !important}
+#feesBtn{background:linear-gradient(135deg,#0f2948,#866a1e) !important}
+#shahrBtn{background:linear-gradient(135deg,#5d4137,#7c6962) !important}
+#faidaBtn{background:linear-gradient(135deg,#19227a,#5968ba) !important}
+#nisabBtn{background:linear-gradient(135deg,#a31919,#cc332f) !important}
+#damghaBtn{background:linear-gradient(135deg,#543b32,#7c6962) !important}
+#calcBtn{background:linear-gradient(135deg,#3747a6,#5968ba) !important}
+#nafaqaBtn{background:linear-gradient(135deg,#901148,#c43565) !important}
+#hadanaBtn{background:linear-gradient(135deg,#901148,#c43565) !important}
+#glossBtn{background:linear-gradient(135deg,#4d2b91,#7a60a8) !important}
+#lawsBtn{background:linear-gradient(135deg,#49312b,#85675d) !important}
+#courtBtn{background:linear-gradient(135deg,#543b32,#7c6962) !important}
+#dakBtn{background:linear-gradient(135deg,#014174,#0274ac) !important}
+#emergencyBtn{background:linear-gradient(135deg,#921616,#bf4240) !important}
+#holidaysBtn{background:linear-gradient(135deg,#901148,#c43565) !important}
+#printTodayBtn{background:linear-gradient(135deg,#36464e,#5e707a) !important}
+#scanBtn{background:linear-gradient(135deg,#2b373e,#5e707a) !important}
+#nidBtn{background:linear-gradient(135deg,#27338f,#5968ba) !important}
+#pensionBtn{background:linear-gradient(135deg,#49312b,#85675d) !important}
+#quizBtn{background:linear-gradient(135deg,#661a86,#c43565) !important}
+#tafqeetBtn{background:linear-gradient(135deg,#648d54,#9bc56f) !important;color:#101820 !important}
+#tafqeetBtn .tl,#tafqeetBtn .ctl{color:#101820 !important}
+#legalEnBtn{background:linear-gradient(135deg,#4484cd,#68b7f7) !important;color:#101820 !important}
+#legalEnBtn .tl,#legalEnBtn .ctl{color:#101820 !important}
+#linksBtn{background:linear-gradient(135deg,#4484cd,#68b7f7) !important;color:#101820 !important}
+#linksBtn .tl,#linksBtn .ctl{color:#101820 !important}
+#namazegBtn{background:linear-gradient(135deg,#cd6241,#fca538) !important;color:#101820 !important}
+#namazegBtn .tl,#namazegBtn .ctl{color:#101820 !important}
+#agendaBtn{background:linear-gradient(135deg,#478d8f,#47c3d2) !important;color:#101820 !important}
+#agendaBtn .tl,#agendaBtn .ctl{color:#101820 !important}
+#calBtn{background:linear-gradient(135deg,#129184,#35aca1) !important;color:#101820 !important}
+#calBtn .tl,#calBtn .ctl{color:#101820 !important}
+#chatBtn{background:linear-gradient(135deg,#129184,#35aca1) !important;color:#101820 !important}
+#chatBtn .tl,#chatBtn .ctl{color:#101820 !important}
+#prayerBtn{background:linear-gradient(135deg,#408e85,#5cbcb3) !important;color:#101820 !important}
+#prayerBtn .tl,#prayerBtn .ctl{color:#101820 !important}
+#hijriBtn{background:linear-gradient(135deg,#408e85,#5cbcb3) !important;color:#101820 !important}
+#hijriBtn .tl,#hijriBtn .ctl{color:#101820 !important}
+#zakatBtn{background:linear-gradient(135deg,#408e85,#5cbcb3) !important;color:#101820 !important}
+#zakatBtn .tl,#zakatBtn .ctl{color:#101820 !important}
+#landBtn{background:linear-gradient(135deg,#5c9037,#a0ce6b) !important;color:#101820 !important}
+#landBtn .tl,#landBtn .ctl{color:#101820 !important}
+#mawBtn{color:#101820 !important}
+#mawBtn .tl,#mawBtn .ctl{color:#101820 !important}
+#laborBtn{color:#101820 !important}
+#laborBtn .tl,#laborBtn .ctl{color:#101820 !important}
+#goldBtn{color:#101820 !important}
+#goldBtn .tl,#goldBtn .ctl{color:#101820 !important}
+/* عارض الصور: خلفية سوداء دائمًا */
+.lb{color:#ffffff !important}
+/* وسم التعليق المثبّت + مصطلح القاموس في الثيمين الفاتحين */
+html[data-theme="warm"] .cmpin,html[data-theme="warm"] .glossterm{color:#8a5a00 !important}
+html[data-theme="emerald"] .cmpin,html[data-theme="emerald"] .glossterm{color:#064e3b !important}
+/* رسائل خطأ/نجاح القفل: فاتحة على الكحلي، أصلية على الفاتح */
+.gerr{color:#ff8a80 !important}
+.gok{color:#69f0ae !important}
+html[data-theme="warm"] .gerr,html[data-theme="emerald"] .gerr{color:#b3261e !important}
+html[data-theme="warm"] .gok,html[data-theme="emerald"] .gok{color:#1e7d32 !important}
+
 </style>
 <script>
 /* ===== v1.78: منتقي ثيمات الألوان ===== */
