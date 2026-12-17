@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.77</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.78</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -4932,9 +4932,24 @@ function at3abCalc(){
 window[P+"at3abCalc"] = at3abCalc;
 (function setupAt3ab(){
   if($(P+"at3abView")) return;
+  /* v1.78: تباين صريح لبلاطة وشاشة الأتعاب (الكلمة كانت مش باينة) */
+  var at3abStyle = document.createElement("style");
+  at3abStyle.textContent =
+    "#" + P + "at3abBtn{background:linear-gradient(135deg,#4a1042,#7e2a6b)!important;color:#ffffff!important;box-shadow:0 12px 26px -12px #4a1042!important}" +
+    "#" + P + "at3abBtn .ti,#" + P + "at3abBtn .tl,#" + P + "at3abBtn .cti,#" + P + "at3abBtn .ctl{color:#ffffff!important}" +
+    "#" + P + "at3abView{background:#101820!important;color:#eef4f8!important}" +
+    "#" + P + "at3abView .card{background:#1b2836!important;color:#eef4f8!important}" +
+    "#" + P + "at3abView .quizhead{color:#f2c94c!important}" +
+    "#" + P + "at3abView label{color:#eef4f8!important;font-weight:700}" +
+    "#" + P + "at3abView .calcinput{background:#16222f!important;color:#eef4f8!important;border:1.5px solid #4a6484!important}" +
+    "#" + P + "at3abView .calcinput::placeholder{color:#9fb3c8!important}" +
+    "#" + P + "at3abView .calcout,#" + P + "at3abView .calcout *{color:#eef4f8!important}" +
+    "#" + P + "at3abView .calcsmall,#" + P + "at3abView .calhint{color:#c7d5e0!important}" +
+    "#" + P + "at3abView .backbtn{background:linear-gradient(135deg,#f2c94c,#d9a521)!important;color:#101820!important}";
+  document.head.appendChild(at3abStyle);
   var view = document.createElement("div");
   view.id = P+"at3abView";
-  view.style.cssText = "display:none; position:fixed; inset:0; z-index:900; overflow:auto; background:var(--bg,#f6f1e7); padding:16px";
+  view.style.cssText = "display:none; position:fixed; inset:0; z-index:900; overflow:auto; background:#101820; padding:16px 16px 110px";
   view.innerHTML = '<div class="wrap" style="max-width:640px;margin:auto">' +
     '<button class="backbtn" id="' + P + 'at3abBack"><span class="bkc">❯</span> رجوع</button>' +
     '<div class="card quizcard"><div class="quizhead"><span>⚖️ حاسبة أتعاب تقديرية</span></div>' +
@@ -4969,6 +4984,12 @@ window[P+"at3abCalc"] = at3abCalc;
     tile.onclick = function(){ view.style.display = "block"; at3abCalc(); };
     feesBtn.parentNode.insertBefore(tile, feesBtn.nextSibling);
   }
+  var prevNavBack = window.__navBack;
+  window.__navBack = function(){
+    if(view.style.display === "block"){ view.style.display = "none"; return "1"; }
+    if(prevNavBack) return prevNavBack();
+    return "0";
+  };
   at3abCalc();
 })();
 
@@ -5328,5 +5349,168 @@ option{background:#16222f; color:#eef4f8}
 .nvbtn{color:#c7d5e0 !important}
 .nvbtn.on{color:#f2c94c !important}
 </style>
+<style>
+/* ===== v1.78: ثيمات ألوان (ليلي كحلي افتراضي / أصفر دافئ / زمردي) ===== */
+html[data-theme="warm"]{--bg:#fffdf7 !important;--surface:#ffffff !important;--surface2:#fdf3d7 !important;--text:#3a2c12 !important;--muted:#7a6428 !important;--border:#eadfc4 !important;--accent:#e8a317 !important;--accent2:#b97e00 !important;--on-accent:#3a2c12 !important;--hero1:#f7c948 !important;--hero2:#e8a317 !important}
+html[data-theme="warm"] body{background:#fffdf7 !important;color:#3a2c12 !important}
+html[data-theme="warm"] header.top{background:linear-gradient(135deg,#f7c948,#e8a317) !important;color:#3a2c12 !important;border-bottom:1px solid #eadfc4 !important}
+html[data-theme="warm"] header.top .t,html[data-theme="warm"] header.top .t *{color:#3a2c12 !important}
+html[data-theme="warm"] .iconbtn{background:#fff8e1 !important;color:#8a6d00 !important;border:1.5px solid #e3cf8f !important}
+html[data-theme="warm"] .herotext{background:linear-gradient(135deg,#f7c948,#e8a317) !important;color:#3a2c12 !important;border-color:#eadfc4 !important}
+html[data-theme="warm"] .herotext h1{color:#3a2c12 !important}
+html[data-theme="warm"] .herotext p{color:#6b5518 !important}
+html[data-theme="warm"] .herotext .seasongreet,html[data-theme="warm"] .greetline{color:#7a5200 !important}
+html[data-theme="warm"] .fcard,html[data-theme="warm"] .card,html[data-theme="warm"] .toolcard,html[data-theme="warm"] .courtrow,html[data-theme="warm"] .featcard,html[data-theme="warm"] .tipcard,html[data-theme="warm"] .rolltoday,html[data-theme="warm"] .gcard{background:#ffffff !important;color:#3a2c12 !important;border-color:#eadfc4 !important}
+html[data-theme="warm"] .rolltoday .rt-head{color:#8a6d00 !important}
+html[data-theme="warm"] .rolltoday .rt-title{color:#3a2c12 !important}
+html[data-theme="warm"] .rolltoday .rt-meta{color:#7a6428 !important}
+html[data-theme="warm"] .quicktools .qt-head{color:#3a2c12 !important}
+html[data-theme="warm"] h1,html[data-theme="warm"] h2,html[data-theme="warm"] h3,html[data-theme="warm"] h4,html[data-theme="warm"] .card h2,html[data-theme="warm"] .mhead,html[data-theme="warm"] .qt-head,html[data-theme="warm"] .stile .snm,html[data-theme="warm"] .strow b,html[data-theme="warm"] .fbname,html[data-theme="warm"] .ft{color:#3a2c12 !important}
+html[data-theme="warm"] .cathead{color:#8a6d00 !important}
+html[data-theme="warm"] .hint,html[data-theme="warm"] .empty,html[data-theme="warm"] .status,html[data-theme="warm"] .fbtime,html[data-theme="warm"] .fd,html[data-theme="warm"] .muted,html[data-theme="warm"] label,html[data-theme="warm"] .glink,html[data-theme="warm"] .glink2{color:#7a6428 !important}
+html[data-theme="warm"] a{color:#b97e00 !important}
+html[data-theme="warm"] input,html[data-theme="warm"] select,html[data-theme="warm"] textarea,html[data-theme="warm"] .searchbar input,html[data-theme="warm"] .csearch{background:#ffffff !important;color:#3a2c12 !important;border:1.5px solid #e3cf8f !important}
+html[data-theme="warm"] input::placeholder,html[data-theme="warm"] textarea::placeholder{color:#a68d4d !important}
+html[data-theme="warm"] option{background:#ffffff;color:#3a2c12}
+html[data-theme="warm"] .chip,html[data-theme="warm"] .seg button,html[data-theme="warm"] .vchip{background:#fdf3d7 !important;color:#3a2c12 !important;border:1px solid #e3cf8f !important}
+html[data-theme="warm"] .chip.on,html[data-theme="warm"] .seg button.on,html[data-theme="warm"] .vchip.on{background:#e8a317 !important;color:#3a2c12 !important;border-color:#e8a317 !important}
+html[data-theme="warm"] .tabs{background:#fff8e1 !important;border-color:#eadfc4 !important}
+html[data-theme="warm"] .tab{background:#ffffff !important;color:#7a6428 !important;border-color:#eadfc4 !important}
+html[data-theme="warm"] .tab.on{background:#e8a317 !important;color:#3a2c12 !important;border-color:#e8a317 !important}
+html[data-theme="warm"] #bottomNav,html[data-theme="warm"] #cBottomNav{background:#ffffff !important;border-top:1px solid #eadfc4 !important;color:#7a6428 !important}
+html[data-theme="warm"] .nvbtn{color:#7a6428 !important}
+html[data-theme="warm"] .nvbtn.on{color:#b97e00 !important}
+html[data-theme="warm"] .nvcenter .nvl{color:#7a6428 !important}
+html[data-theme="warm"] .msg.bot{background:#fdf3d7 !important;color:#3a2c12 !important}
+html[data-theme="warm"] .msg.me{background:#f7c948 !important;color:#3a2c12 !important}
+html[data-theme="warm"] .abtn,html[data-theme="warm"] .pinbtn,html[data-theme="warm"] .favbtn{background:#fdf3d7 !important;color:#3a2c12 !important;border:1px solid #e3cf8f !important}
+html[data-theme="warm"] .fbbar button{color:#7a6428 !important}
+html[data-theme="warm"] .fbbar button.on{color:#b97e00 !important}
+html[data-theme="warm"] .cmtext,html[data-theme="warm"] .cmname,html[data-theme="warm"] .cmbox,html[data-theme="warm"] .comment{color:#3a2c12 !important}
+html[data-theme="warm"] .cmtime,html[data-theme="warm"] .cmmeta{color:#7a6428 !important}
+html[data-theme="warm"] .tiptitle{color:#8a6d00 !important}
+html[data-theme="warm"] .tiptext{color:#3a2c12 !important}
+html[data-theme="warm"] #at3abView,html[data-theme="warm"] #cat3abView{background:#fffdf7 !important;color:#3a2c12 !important}
+html[data-theme="warm"] #at3abView .card,html[data-theme="warm"] #cat3abView .card{background:#ffffff !important;color:#3a2c12 !important}
+html[data-theme="warm"] #at3abView .quizhead,html[data-theme="warm"] #cat3abView .quizhead{color:#8a6d00 !important}
+html[data-theme="warm"] #at3abView label,html[data-theme="warm"] #cat3abView label{color:#3a2c12 !important}
+html[data-theme="warm"] #at3abView .calcinput,html[data-theme="warm"] #cat3abView .calcinput{background:#ffffff !important;color:#3a2c12 !important;border:1.5px solid #e3cf8f !important}
+html[data-theme="warm"] #at3abView .calcout,html[data-theme="warm"] #at3abView .calcout *,html[data-theme="warm"] #cat3abView .calcout,html[data-theme="warm"] #cat3abView .calcout *{color:#3a2c12 !important}
+html[data-theme="warm"] #at3abView .calcsmall,html[data-theme="warm"] #at3abView .calhint,html[data-theme="warm"] #cat3abView .calcsmall,html[data-theme="warm"] #cat3abView .calhint{color:#7a6428 !important}
+
+html[data-theme="emerald"]{--bg:#f4fbf7 !important;--surface:#ffffff !important;--surface2:#e2f2e8 !important;--text:#123528 !important;--muted:#4a6b5c !important;--border:#cfe8d8 !important;--accent:#0b7a55 !important;--accent2:#064e3b !important;--on-accent:#ffffff !important;--hero1:#064e3b !important;--hero2:#0b7a55 !important}
+html[data-theme="emerald"] body{background:#f4fbf7 !important;color:#123528 !important}
+html[data-theme="emerald"] header.top{background:linear-gradient(135deg,#064e3b,#0b7a55) !important;color:#ffffff !important;border-bottom:1px solid #cfe8d8 !important}
+html[data-theme="emerald"] header.top .t,html[data-theme="emerald"] header.top .t *{color:#ffffff !important}
+html[data-theme="emerald"] .iconbtn{background:rgba(255,255,255,.16) !important;color:#ffe9a8 !important;border:1.5px solid rgba(255,255,255,.45) !important}
+html[data-theme="emerald"] .herotext{background:linear-gradient(135deg,#064e3b,#0b7a55) !important;color:#ffffff !important;border-color:#cfe8d8 !important}
+html[data-theme="emerald"] .herotext h1{color:#ffffff !important}
+html[data-theme="emerald"] .herotext p{color:#d8efe2 !important}
+html[data-theme="emerald"] .herotext .seasongreet,html[data-theme="emerald"] .greetline{color:#ffe9a8 !important}
+html[data-theme="emerald"] .fcard,html[data-theme="emerald"] .card,html[data-theme="emerald"] .toolcard,html[data-theme="emerald"] .courtrow,html[data-theme="emerald"] .featcard,html[data-theme="emerald"] .tipcard,html[data-theme="emerald"] .rolltoday,html[data-theme="emerald"] .gcard{background:#ffffff !important;color:#123528 !important;border-color:#cfe8d8 !important}
+html[data-theme="emerald"] .rolltoday .rt-head{color:#064e3b !important}
+html[data-theme="emerald"] .rolltoday .rt-title{color:#123528 !important}
+html[data-theme="emerald"] .rolltoday .rt-meta{color:#4a6b5c !important}
+html[data-theme="emerald"] .quicktools .qt-head{color:#123528 !important}
+html[data-theme="emerald"] h1,html[data-theme="emerald"] h2,html[data-theme="emerald"] h3,html[data-theme="emerald"] h4,html[data-theme="emerald"] .card h2,html[data-theme="emerald"] .mhead,html[data-theme="emerald"] .qt-head,html[data-theme="emerald"] .stile .snm,html[data-theme="emerald"] .strow b,html[data-theme="emerald"] .fbname,html[data-theme="emerald"] .ft{color:#123528 !important}
+html[data-theme="emerald"] .cathead{color:#064e3b !important}
+html[data-theme="emerald"] .hint,html[data-theme="emerald"] .empty,html[data-theme="emerald"] .status,html[data-theme="emerald"] .fbtime,html[data-theme="emerald"] .fd,html[data-theme="emerald"] .muted,html[data-theme="emerald"] label,html[data-theme="emerald"] .glink,html[data-theme="emerald"] .glink2{color:#4a6b5c !important}
+html[data-theme="emerald"] a{color:#0b7a55 !important}
+html[data-theme="emerald"] input,html[data-theme="emerald"] select,html[data-theme="emerald"] textarea,html[data-theme="emerald"] .searchbar input,html[data-theme="emerald"] .csearch{background:#ffffff !important;color:#123528 !important;border:1.5px solid #a9d4bc !important}
+html[data-theme="emerald"] input::placeholder,html[data-theme="emerald"] textarea::placeholder{color:#7fa392 !important}
+html[data-theme="emerald"] option{background:#ffffff;color:#123528}
+html[data-theme="emerald"] .chip,html[data-theme="emerald"] .seg button,html[data-theme="emerald"] .vchip{background:#e2f2e8 !important;color:#123528 !important;border:1px solid #a9d4bc !important}
+html[data-theme="emerald"] .chip.on,html[data-theme="emerald"] .seg button.on,html[data-theme="emerald"] .vchip.on{background:#0b7a55 !important;color:#ffffff !important;border-color:#0b7a55 !important}
+html[data-theme="emerald"] .tabs{background:#e2f2e8 !important;border-color:#cfe8d8 !important}
+html[data-theme="emerald"] .tab{background:#ffffff !important;color:#4a6b5c !important;border-color:#cfe8d8 !important}
+html[data-theme="emerald"] .tab.on{background:#0b7a55 !important;color:#ffffff !important;border-color:#0b7a55 !important}
+html[data-theme="emerald"] #bottomNav,html[data-theme="emerald"] #cBottomNav{background:#ffffff !important;border-top:1px solid #cfe8d8 !important;color:#4a6b5c !important}
+html[data-theme="emerald"] .nvbtn{color:#4a6b5c !important}
+html[data-theme="emerald"] .nvbtn.on{color:#064e3b !important}
+html[data-theme="emerald"] .nvcenter .nvl{color:#4a6b5c !important}
+html[data-theme="emerald"] .msg.bot{background:#e2f2e8 !important;color:#123528 !important}
+html[data-theme="emerald"] .msg.me{background:#0b7a55 !important;color:#ffffff !important}
+html[data-theme="emerald"] .abtn,html[data-theme="emerald"] .pinbtn,html[data-theme="emerald"] .favbtn{background:#e2f2e8 !important;color:#123528 !important;border:1px solid #a9d4bc !important}
+html[data-theme="emerald"] .fbbar button{color:#4a6b5c !important}
+html[data-theme="emerald"] .fbbar button.on{color:#064e3b !important}
+html[data-theme="emerald"] .cmtext,html[data-theme="emerald"] .cmname,html[data-theme="emerald"] .cmbox,html[data-theme="emerald"] .comment{color:#123528 !important}
+html[data-theme="emerald"] .cmtime,html[data-theme="emerald"] .cmmeta{color:#4a6b5c !important}
+html[data-theme="emerald"] .tiptitle{color:#064e3b !important}
+html[data-theme="emerald"] .tiptext{color:#123528 !important}
+html[data-theme="emerald"] #at3abView,html[data-theme="emerald"] #cat3abView{background:#f4fbf7 !important;color:#123528 !important}
+html[data-theme="emerald"] #at3abView .card,html[data-theme="emerald"] #cat3abView .card{background:#ffffff !important;color:#123528 !important}
+html[data-theme="emerald"] #at3abView .quizhead,html[data-theme="emerald"] #cat3abView .quizhead{color:#064e3b !important}
+html[data-theme="emerald"] #at3abView label,html[data-theme="emerald"] #cat3abView label{color:#123528 !important}
+html[data-theme="emerald"] #at3abView .calcinput,html[data-theme="emerald"] #cat3abView .calcinput{background:#ffffff !important;color:#123528 !important;border:1.5px solid #a9d4bc !important}
+html[data-theme="emerald"] #at3abView .calcout,html[data-theme="emerald"] #at3abView .calcout *,html[data-theme="emerald"] #cat3abView .calcout,html[data-theme="emerald"] #cat3abView .calcout *{color:#123528 !important}
+html[data-theme="emerald"] #at3abView .calcsmall,html[data-theme="emerald"] #at3abView .calhint,html[data-theme="emerald"] #cat3abView .calcsmall,html[data-theme="emerald"] #cat3abView .calhint{color:#4a6b5c !important}
+</style>
+<script>
+/* ===== v1.78: منتقي ثيمات الألوان ===== */
+(function(){
+  var APP_THEMES = [
+    {id:"navy", name:"🌙 ليلي كحلي", c1:"#101820", c2:"#f2c94c"},
+    {id:"warm", name:"☀️ أصفر دافئ", c1:"#fff3c4", c2:"#e8a317"},
+    {id:"emerald", name:"🌿 زمردي", c1:"#e2f2e8", c2:"#0b7a55"}
+  ];
+  window.APP_THEMES = APP_THEMES;
+  window.setAppTheme = function(id){
+    if(!APP_THEMES.some(function(t){return t.id===id;})) id = "navy";
+    document.documentElement.setAttribute("data-theme", id);
+    try{ localStorage.setItem("mohameen_theme_v2", id); }catch(e){}
+    return id;
+  };
+  var saved = null;
+  try{ saved = localStorage.getItem("mohameen_theme_v2"); }catch(e){}
+  window.setAppTheme(saved || "navy");
+  function themeButtons(){
+    var cur = document.documentElement.getAttribute("data-theme");
+    return APP_THEMES.map(function(t){
+      return '<button class="topt ' + (t.id===cur ? "on" : "") + '" data-apptheme="' + t.id + '">' +
+        '<span class="tdots"><i style="background:' + t.c1 + '"></i><i style="background:' + t.c2 + '"></i></span>' +
+        '<span>' + t.name + '</span>' + (t.id===cur ? '<span class="tchk">✓</span>' : "") + '</button>';
+    }).join("");
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-apptheme]") : null;
+    if(!b) return;
+    var id = b.getAttribute("data-apptheme");
+    window.setAppTheme(id);
+    var t = APP_THEMES.filter(function(x){return x.id===id;})[0];
+    try{ toast("الثيم: " + t.name); }catch(err){}
+    var pick = document.getElementById("themePick"); if(pick) pick.classList.remove("on");
+    var apick = document.getElementById("appThemePick"); if(apick) apick.classList.remove("on");
+  });
+  /* العميل: زوّد الثيمات الثلاثة أعلى قائمة الثيمات الموجودة */
+  if(typeof window.renderThemeList === "function" || typeof renderThemeList === "function"){
+    var origRender = window.renderThemeList || renderThemeList;
+    window.renderThemeList = function(){
+      origRender();
+      var list = document.getElementById("themeList");
+      if(list) list.innerHTML = themeButtons() + list.innerHTML;
+    };
+    var tb = document.getElementById("themeBtn");
+    if(tb) tb.onclick = function(){ window.renderThemeList(); document.getElementById("themePick").classList.add("on"); };
+  }
+  /* الإدارة: زرار 🎨 + منتقي خاص */
+  if(document.getElementById("cFeesBtn") && !document.getElementById("appThemeBtn")){
+    var head = document.querySelector("header.top");
+    if(head){
+      var btn = document.createElement("button");
+      btn.className = "iconbtn"; btn.id = "appThemeBtn"; btn.title = "ثيمات الألوان"; btn.textContent = "🎨";
+      head.appendChild(btn);
+      var modal = document.createElement("div");
+      modal.className = "tpick"; modal.id = "appThemePick";
+      modal.innerHTML = '<div class="tcard"><div class="tt">🎨 ثيمات الألوان</div><div id="appThemeList"></div></div>';
+      modal.onclick = function(e){ if(e.target === modal) modal.classList.remove("on"); };
+      document.body.appendChild(modal);
+      btn.onclick = function(){
+        document.getElementById("appThemeList").innerHTML = themeButtons();
+        modal.classList.add("on");
+      };
+    }
+  }
+})();
+</script>
 </body>
 </html>
