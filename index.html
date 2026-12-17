@@ -586,7 +586,7 @@ body{padding-bottom:88px}
 <div class="chips" id="subChips" style="display:none"></div>
   <div class="seg" id="typeSeg"><button data-t="all" class="on">الكل</button><button data-t="image">🖼️ صور</button><button data-t="pdf">📄 PDF</button></div>
   <main class="wrap" id="list"></main>
-  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.79</div>
+  <div style="text-align:center; color:var(--muted); font-size:11.5px; padding:14px 0 22px">محامين مركز المنصورة — إصدار التطبيق 1.80</div>
 </div>
 <div id="libView" style="display:none">
   <div class="wrap">
@@ -1372,6 +1372,7 @@ if (typeof Moh === 'undefined') {
     print: function(){ window.print(); },
     printImgs: function(){ window.print(); },
     save: function(name, b64){ try{ var a=document.createElement('a'); a.href='data:application/octet-stream;base64,'+b64; a.download=name||'file'; a.click(); }catch(e){} },
+    saveData: function(b64, name, mime){ try{ var a=document.createElement('a'); a.href='data:'+(mime||'application/octet-stream')+';base64,'+b64; a.download=name||'file'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} },
     share: function(text){ if (navigator.share) { navigator.share({text:text}).catch(function(){}); } else if (navigator.clipboard) { navigator.clipboard.writeText(text); alert('اتنسخ النص، الصقه في أي مكان'); } },
     openExternal: function(url){ window.open(url, '_blank'); },
     speak: function(text, lang, pitch){ try{ speechSynthesis.cancel(); if(speechSynthesis.resume) speechSynthesis.resume(); var u=new SpeechSynthesisUtterance(text); u.lang=lang||'ar-EG'; u.pitch=pitch||1; u.rate=0.95; var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.replace('_','-').indexOf('ar')===0;}); if(vs.length) u.voice=vs[0]; u.onend=function(){ if(window.__ttsDone) window.__ttsDone(); }; u.onerror=function(){ if(window.__ttsDone) window.__ttsDone(); if(window.onNativeMsg) window.onNativeMsg('القراءة الصوتية مش متاحة على الجهاز ده 🔊'); }; speechSynthesis.speak(u); }catch(e){ if(window.__ttsDone) window.__ttsDone(); } },
@@ -3208,6 +3209,590 @@ function qrMatrix(text, forceMask){
   applyMask(bestMask); drawFormat(bestMask);
   return { matrix: mod, version: version, mask: bestMask };
 }
+/* --- QR decoder fallback (pure JS): finder detection + perspective sample + RS correction --- */
+var qd_EC = { /* [version][L,M,Q,H] = [eccPerBlock, [[count,dataLen],...]] */
+  1:[[7,[[1,19]]],[10,[[1,16]]],[13,[[1,13]]],[17,[[1,9]]]],
+  2:[[10,[[1,34]]],[16,[[1,28]]],[22,[[1,22]]],[28,[[1,16]]]],
+  3:[[15,[[1,55]]],[26,[[1,44]]],[18,[[2,17]]],[22,[[2,13]]]],
+  4:[[20,[[1,80]]],[18,[[2,32]]],[26,[[2,24]]],[16,[[4,9]]]],
+  5:[[26,[[1,108]]],[24,[[2,43]]],[18,[[2,15],[2,16]]],[22,[[2,11],[2,12]]]],
+  6:[[18,[[2,68]]],[16,[[4,27]]],[24,[[4,19]]],[28,[[4,15]]]],
+  7:[[20,[[2,78]]],[18,[[4,31]]],[18,[[2,14],[4,15]]],[26,[[4,13],[1,14]]]],
+  8:[[24,[[2,97]]],[22,[[2,38],[2,39]]],[22,[[4,18],[2,19]]],[26,[[4,14],[2,15]]]],
+  9:[[30,[[2,116]]],[22,[[3,36],[2,37]]],[20,[[4,16],[4,17]]],[24,[[4,12],[4,13]]]],
+  10:[[18,[[2,68],[2,69]]],[26,[[4,43],[1,44]]],[24,[[6,19],[2,20]]],[28,[[6,15],[2,16]]]]
+};
+var qd_ALIGN = [null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+function qd_gfTables(){
+  if(qd_gfTables._t) return qd_gfTables._t;
+  var exp = [], log = [], x = 1, i;
+  for(i = 0; i < 255; i++){ exp[i] = x; log[x] = i; x <<= 1; if(x & 0x100) x ^= 0x11d; }
+  for(i = 255; i < 512; i++) exp[i] = exp[i-255];
+  qd_gfTables._t = { exp: exp, log: log };
+  return qd_gfTables._t;
+}
+function qd_gfMul(a, b){ if(!a || !b) return 0; var t = qd_gfTables(); return t.exp[t.log[a] + t.log[b]]; }
+function qd_gfDiv(a, b){ if(!a) return 0; var t = qd_gfTables(); return t.exp[(t.log[a] - t.log[b] + 255) % 255]; }
+function qd_polyEval(poly, x){ var r = 0; for(var i = 0; i < poly.length; i++) r = qd_gfMul(r, x) ^ poly[i]; return r; }
+/* Reed-Solomon correction: msg = data+ecc codewords, nsym = ecc length. Returns corrected data or null. */
+function qd_rsCorrect(msgIn, nsym){
+  var msg = msgIn.slice(), n = msg.length, t = qd_gfTables(), i, j;
+  var synd = [];
+  for(i = 0; i < nsym; i++) synd.push(qd_polyEval(msg, t.exp[i]));
+  var hasErr = false;
+  for(i = 0; i < nsym; i++) if(synd[i]) hasErr = true;
+  if(!hasErr) return msg.slice(0, n - nsym);
+  /* Berlekamp-Massey on syndromes (synd[0] = S_0) */
+  var errLoc = [1], oldLoc = [1];
+  for(i = 0; i < nsym; i++){
+    var delta = synd[i];
+    for(j = 1; j < errLoc.length; j++) delta ^= qd_gfMul(errLoc[errLoc.length - 1 - j], synd[i - j]);
+    oldLoc.push(0);
+    if(delta !== 0){
+      if(oldLoc.length > errLoc.length){
+        var newLoc = [];
+        for(j = 0; j < oldLoc.length; j++) newLoc.push(qd_gfMul(oldLoc[j], delta));
+        var invDelta = qd_gfDiv(1, delta);
+        oldLoc = [];
+        for(j = 0; j < errLoc.length; j++) oldLoc.push(qd_gfMul(errLoc[j], invDelta));
+        errLoc = newLoc;
+      }
+      var scaled = [];
+      for(j = 0; j < oldLoc.length; j++) scaled.push(qd_gfMul(oldLoc[j], delta));
+      while(errLoc.length < scaled.length) errLoc.unshift(0);
+      for(j = 0; j < scaled.length; j++) errLoc[errLoc.length - scaled.length + j] ^= scaled[j];
+    }
+  }
+  while(errLoc.length && errLoc[0] === 0) errLoc.shift();
+  var errs = errLoc.length - 1;
+  if(errs <= 0 || errs * 2 > nsym) return null;
+  /* Chien search: position p (from left, 0-based) is erroneous if errLoc(alpha^{-(n-1-p)}) == 0 */
+  var errPos = [];
+  for(i = 0; i < n; i++){
+    var xinv = t.exp[(255 - ((n - 1 - i) % 255)) % 255];
+    if(qd_polyEval(errLoc, xinv) === 0) errPos.push(i);
+  }
+  if(errPos.length !== errs) return null;
+  /* Forney: error evaluator Omega(x) = (Syndrome(x) * errLoc(x)) mod x^nsym, polys highest-degree first.
+     Syndrome poly here: S(x) = synd[nsym-1] + synd[nsym-2] x + ... built below directly. */
+  var syndRev = synd.slice().reverse(); /* syndRev[k] coefficient for x^(nsym-1-k) */
+  var omega = [];
+  for(i = 0; i < nsym; i++) omega.push(0);
+  for(i = 0; i < syndRev.length; i++)
+    for(j = 0; j < errLoc.length; j++){
+      var deg = (nsym - 1 - i) + (errLoc.length - 1 - j);
+      if(deg < nsym) omega[nsym - 1 - deg] ^= qd_gfMul(syndRev[i], errLoc[j]);
+    }
+  while(omega.length && omega[0] === 0) omega.shift();
+  /* formal derivative of errLoc */
+  var errLocPrime = [];
+  for(i = 0; i < errLoc.length - 1; i++){
+    var power = errLoc.length - 1 - i;
+    errLocPrime.push(power % 2 === 1 ? errLoc[i] : 0);
+  }
+  for(i = 0; i < errPos.length; i++){
+    var p = errPos[i];
+    var xi = t.exp[(n - 1 - p) % 255];       /* X_i = alpha^(n-1-p) */
+    var xiInv = qd_gfDiv(1, xi);
+    var num = qd_gfMul(xi, qd_polyEval(omega, xiInv));
+    var den = qd_polyEval(errLocPrime, xiInv);
+    if(den === 0) return null;
+    msg[p] ^= qd_gfDiv(num, den);
+  }
+  for(i = 0; i < nsym; i++) if(qd_polyEval(msg, t.exp[i]) !== 0) return null;
+  return msg.slice(0, n - nsym);
+}
+function qd_binarize(gray, w, h, invert){
+  var out = new Uint8Array(w * h), i, x, y;
+  /* Otsu */
+  var hist = new Array(256).fill(0);
+  for(i = 0; i < w * h; i++) hist[gray[i]]++;
+  var total = w * h, sum = 0;
+  for(i = 0; i < 256; i++) sum += i * hist[i];
+  var sumB = 0, wB = 0, maxVar = -1, thr = 127;
+  for(i = 0; i < 256; i++){
+    wB += hist[i]; if(!wB) continue;
+    var wF = total - wB; if(!wF) break;
+    sumB += i * hist[i];
+    var mB = sumB / wB, mF = (sum - sumB) / wF;
+    var v = wB * wF * (mB - mF) * (mB - mF);
+    if(v > maxVar){ maxVar = v; thr = i; }
+  }
+  for(y = 0; y < h; y++) for(x = 0; x < w; x++){
+    var dark = gray[y * w + x] <= thr ? 1 : 0;
+    out[y * w + x] = invert ? dark ^ 1 : dark;
+  }
+  return out;
+}
+function qd_adaptive(gray, w, h, invert){
+  var out = new Uint8Array(w * h);
+  var win = Math.max(16, Math.floor(Math.min(w, h) / 8)) | 1;
+  var half = win >> 1;
+  var integral = new Float64Array((w + 1) * (h + 1));
+  var x, y;
+  for(y = 0; y < h; y++){
+    var rowSum = 0;
+    for(x = 0; x < w; x++){
+      rowSum += gray[y * w + x];
+      integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + rowSum;
+    }
+  }
+  for(y = 0; y < h; y++) for(x = 0; x < w; x++){
+    var x1 = Math.max(0, x - half), x2 = Math.min(w - 1, x + half);
+    var y1 = Math.max(0, y - half), y2 = Math.min(h - 1, y + half);
+    var cnt = (x2 - x1 + 1) * (y2 - y1 + 1);
+    var s = integral[(y2 + 1) * (w + 1) + x2 + 1] - integral[y1 * (w + 1) + x2 + 1]
+          - integral[(y2 + 1) * (w + 1) + x1] + integral[y1 * (w + 1) + x1];
+    var dark = gray[y * w + x] * cnt < s * 0.92 ? 1 : 0;
+    out[y * w + x] = invert ? dark ^ 1 : dark;
+  }
+  return out;
+}
+function qd_ratioOk(counts){
+  var total = 0, i;
+  for(i = 0; i < 5; i++){ if(counts[i] <= 0) return false; total += counts[i]; }
+  if(total < 7) return false;
+  var ms = total / 7, tol = ms * 0.65;
+  return Math.abs(counts[0] - ms) < tol && Math.abs(counts[1] - ms) < tol &&
+         Math.abs(counts[2] - 3 * ms) < 3 * tol && Math.abs(counts[3] - ms) < tol &&
+         Math.abs(counts[4] - ms) < tol;
+}
+function qd_crossCheck(bin, w, h, cx, cy, maxCount){
+  /* vertical scan through cx */
+  var counts = [0, 0, 0, 0, 0], y = cy, x = cx;
+  if(!bin[cy * w + cx]) return null;
+  while(y >= 0 && bin[y * w + x] && counts[2] <= maxCount){ counts[2]++; y--; }
+  if(y < 0) return null;
+  while(y >= 0 && !bin[y * w + x] && counts[1] <= maxCount){ counts[1]++; y--; }
+  if(y < 0) return null;
+  while(y >= 0 && bin[y * w + x] && counts[0] <= maxCount){ counts[0]++; y--; }
+  if(counts[0] > maxCount * 0.62) return null;
+  y = cy + 1;
+  while(y < h && bin[y * w + x] && counts[2] <= maxCount){ counts[2]++; y++; }
+  if(y >= h) return null;
+  while(y < h && !bin[y * w + x] && counts[3] <= maxCount){ counts[3]++; y++; }
+  if(y >= h) return null;
+  while(y < h && bin[y * w + x] && counts[4] <= maxCount){ counts[4]++; y++; }
+  if(counts[4] > maxCount * 0.62 || !qd_ratioOk(counts)) return null;
+  var total = counts[0] + counts[1] + counts[2] + counts[3] + counts[4];
+  var centerY = y - counts[4] - counts[3] - counts[2] / 2;
+  return { center: centerY, moduleSize: total / 7 };
+}
+function qd_findFinders(bin, w, h){
+  var candidates = [], y, x, i;
+  for(y = 0; y < h; y++){
+    var runs = [], runColor = bin[y * w], runLen = 1, runStart = 0;
+    for(x = 1; x < w; x++){
+      var px = bin[y * w + x];
+      if(px === runColor) runLen++;
+      else { runs.push({ c: runColor, len: runLen, start: runStart }); runColor = px; runLen = 1; runStart = x; }
+    }
+    runs.push({ c: runColor, len: runLen, start: runStart });
+    for(i = 0; i + 4 < runs.length; i++){
+      if(!runs[i].c) continue;
+      var counts = [runs[i].len, runs[i+1].len, runs[i+2].len, runs[i+3].len, runs[i+4].len];
+      if(!qd_ratioOk(counts)) continue;
+      var total = counts[0] + counts[1] + counts[2] + counts[3] + counts[4];
+      var centerX = runs[i].start + counts[0] + counts[1] + counts[2] / 2;
+      var ms = total / 7;
+      var v = qd_crossCheck(bin, w, h, Math.floor(centerX), y, Math.ceil(ms * 3.6));
+      if(!v || Math.abs(v.moduleSize - ms) >= ms * 0.8) continue;
+      var hy = Math.max(0, Math.min(h - 1, Math.round(v.center)));
+      var hc = [0, 0, 0, 0, 0], hx = Math.floor(centerX);
+      if(!bin[hy * w + hx]) continue;
+      var xx = hx;
+      while(xx >= 0 && bin[hy * w + xx]){ hc[2]++; xx--; }
+      while(xx >= 0 && !bin[hy * w + xx]){ hc[1]++; xx--; }
+      while(xx >= 0 && bin[hy * w + xx]){ hc[0]++; xx--; }
+      xx = hx + 1;
+      while(xx < w && bin[hy * w + xx]){ hc[2]++; xx++; }
+      while(xx < w && !bin[hy * w + xx]){ hc[3]++; xx++; }
+      while(xx < w && bin[hy * w + xx]){ hc[4]++; xx++; }
+      if(!qd_ratioOk(hc)) continue;
+      var ht = hc[0] + hc[1] + hc[2] + hc[3] + hc[4];
+      centerX = xx - hc[4] - hc[3] - hc[2] / 2;
+      ms = (ms + ht / 7 + v.moduleSize) / 3;
+      candidates.push({ x: centerX, y: v.center, ms: ms });
+    }
+  }
+  /* cluster */
+  var clusters = [];
+  candidates.forEach(function(c){
+    var found = null;
+    for(i = 0; i < clusters.length; i++){
+      var cl = clusters[i];
+      if(Math.abs(cl.x - c.x) <= Math.max(cl.ms, c.ms) * 1.2 &&
+         Math.abs(cl.y - c.y) <= Math.max(cl.ms, c.ms) * 1.2){ found = cl; break; }
+    }
+    if(found){
+      var n = found.count;
+      found.x = (found.x * n + c.x) / (n + 1);
+      found.y = (found.y * n + c.y) / (n + 1);
+      found.ms = (found.ms * n + c.ms) / (n + 1);
+      found.count++;
+    } else clusters.push({ x: c.x, y: c.y, ms: c.ms, count: 1 });
+  });
+  clusters.sort(function(a, b){ return b.count - a.count; });
+  return clusters;
+}
+function qd_solvePerspective(src, dst){
+  /* src/dst: 4 points [x,y]; returns [a,b,c,d,e,f,g,h] mapping src->dst */
+  var A = [], b = [], i;
+  for(i = 0; i < 4; i++){
+    var x = src[i][0], y = src[i][1], u = dst[i][0], v = dst[i][1];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  var n = 8, col, row, k;
+  for(col = 0; col < n; col++){
+    var piv = col;
+    for(row = col + 1; row < n; row++) if(Math.abs(A[row][col]) > Math.abs(A[piv][col])) piv = row;
+    if(Math.abs(A[piv][col]) < 1e-12) return null;
+    var tmpA = A[col]; A[col] = A[piv]; A[piv] = tmpA;
+    var tmpB = b[col]; b[col] = b[piv]; b[piv] = tmpB;
+    for(row = 0; row < n; row++){
+      if(row === col) continue;
+      var factor = A[row][col] / A[col][col];
+      for(k = col; k < n; k++) A[row][k] -= factor * A[col][k];
+      b[row] -= factor * b[col];
+    }
+  }
+  var sol = [];
+  for(i = 0; i < n; i++) sol.push(b[i] / A[i][i]);
+  return sol;
+}
+function qd_applyP(p, x, y){
+  var den = p[6] * x + p[7] * y + 1;
+  return [(p[0] * x + p[1] * y + p[2]) / den, (p[3] * x + p[4] * y + p[5]) / den];
+}
+function qd_findAlignment(bin, w, h, estX, estY, ms){
+  var radius = Math.max(4, Math.round(ms * 3));
+  var best = null, bestScore = 1e9;
+  var x0 = Math.max(0, Math.floor(estX - radius)), x1 = Math.min(w - 1, Math.ceil(estX + radius));
+  var y0 = Math.max(0, Math.floor(estY - radius)), y1 = Math.min(h - 1, Math.ceil(estY + radius));
+  for(var y = y0; y <= y1; y++) for(var x = x0; x <= x1; x++){
+    if(!bin[y * w + x]) continue;
+    /* alignment pattern row profile: B W B W B each ~1 module */
+    var counts = [0, 0, 0, 0, 0], xx = x;
+    while(xx >= 0 && bin[y * w + xx]){ counts[2]++; xx--; }
+    while(xx >= 0 && !bin[y * w + xx]){ counts[1]++; xx--; }
+    while(xx >= 0 && bin[y * w + xx]){ counts[0]++; xx--; }
+    xx = x + 1;
+    while(xx < w && bin[y * w + xx]){ counts[2]++; xx++; }
+    while(xx < w && !bin[y * w + xx]){ counts[3]++; xx++; }
+    while(xx < w && bin[y * w + xx]){ counts[4]++; xx++; }
+    var total = counts[0] + counts[1] + counts[2] + counts[3] + counts[4];
+    if(total < 5 || Math.abs(total / 5 - ms) > ms * 0.55) continue;
+    var ok = true;
+    for(var i = 0; i < 5; i++) if(Math.abs(counts[i] - ms) > ms * 0.75) ok = false;
+    if(!ok) continue;
+    var cx = xx - counts[4] - counts[3] - counts[2] / 2;
+    var v = qd_crossCheckAlign(bin, w, h, Math.floor(cx), y, ms);
+    if(!v) continue;
+    var score = Math.abs(cx - estX) + Math.abs(v - estY);
+    if(score < bestScore){ bestScore = score; best = { x: cx, y: v }; }
+  }
+  return best;
+}
+function qd_crossCheckAlign(bin, w, h, x, cy, ms){
+  if(!bin[cy * w + x]) return null;
+  var counts = [0, 0, 0, 0, 0], y = cy;
+  while(y >= 0 && bin[y * w + x]){ counts[2]++; y--; }
+  while(y >= 0 && !bin[y * w + x]){ counts[1]++; y--; }
+  while(y >= 0 && bin[y * w + x]){ counts[0]++; y--; }
+  y = cy + 1;
+  while(y < h && bin[y * w + x]){ counts[2]++; y++; }
+  while(y < h && !bin[y * w + x]){ counts[3]++; y++; }
+  while(y < h && bin[y * w + x]){ counts[4]++; y++; }
+  var total = counts[0] + counts[1] + counts[2] + counts[3] + counts[4];
+  if(total < 5 || Math.abs(total / 5 - ms) > ms * 0.55) return null;
+  for(var i = 0; i < 5; i++) if(Math.abs(counts[i] - ms) > ms * 0.8) return null;
+  return y - counts[4] - counts[3] - counts[2] / 2;
+}
+function qd_functionMap(size, version){
+  var fn = [], x, y, i;
+  for(y = 0; y < size; y++){ fn.push(new Array(size).fill(false)); }
+  function setFn(xx, yy){ if(xx >= 0 && xx < size && yy >= 0 && yy < size) fn[yy][xx] = true; }
+  for(i = 0; i < size; i++){ setFn(i, 6); setFn(6, i); }
+  function finder(cx, cy){
+    for(var dy = -4; dy <= 4; dy++) for(var dx = -4; dx <= 4; dx++) setFn(cx + dx, cy + dy);
+  }
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  var centers = qd_ALIGN[version] || [];
+  centers.forEach(function(cy){
+    centers.forEach(function(cx){
+      var nearFinder = (cx <= 8 && cy <= 8) || (cx >= size - 9 && cy <= 8) || (cx <= 8 && cy >= size - 9);
+      if(nearFinder && centers.length > 1) return;
+      for(var dy = -2; dy <= 2; dy++) for(var dx = -2; dx <= 2; dx++) setFn(cx + dx, cy + dy);
+    });
+  });
+  for(i = 0; i < 9; i++){ setFn(i, 8); setFn(8, i); }
+  for(i = 0; i < 8; i++){ setFn(size - 1 - i, 8); setFn(8, size - 1 - i); }
+  setFn(8, size - 8);
+  if(version >= 7){
+    for(i = 0; i < 18; i++){
+      setFn(Math.floor(i / 3), i % 3 + size - 11);
+      setFn(i % 3 + size - 11, Math.floor(i / 3));
+    }
+  }
+  return fn;
+}
+function qd_maskBit(mask, x, y){
+  switch(mask){
+    case 0: return (x + y) % 2 === 0;
+    case 1: return y % 2 === 0;
+    case 2: return x % 3 === 0;
+    case 3: return (x + y) % 3 === 0;
+    case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
+    case 5: return ((x * y) % 2) + ((x * y) % 3) === 0;
+    case 6: return (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+    case 7: return (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+  }
+  return false;
+}
+function qd_decodeMatrix(mod, size){
+  var version = (size - 17) / 4;
+  if(version < 1 || version > 10 || version !== Math.floor(version)) return null;
+  /* format info, two copies */
+  function bitAt(x, y){ return mod[y][x] ? 1 : 0; }
+  var copy1 = 0, copy2 = 0, i;
+  for(i = 0; i <= 5; i++) copy1 |= bitAt(8, i) << i;
+  copy1 |= bitAt(8, 7) << 6; copy1 |= bitAt(8, 8) << 7; copy1 |= bitAt(7, 8) << 8;
+  for(i = 9; i < 15; i++) copy1 |= bitAt(14 - i, 8) << i;
+  for(i = 0; i < 8; i++) copy2 |= bitAt(size - 1 - i, 8) << i;
+  for(i = 8; i < 15; i++) copy2 |= bitAt(8, size - 15 + i) << i;
+  var ecNames = ["M", "L", "H", "Q"]; /* indicator bits: M=00 L=01 H=10 Q=11 */
+  var best = null, bestDist = 99;
+  for(var ec = 0; ec < 4; ec++) for(var mask = 0; mask < 8; mask++){
+    var data = (ec << 3) | mask, rem = data;
+    for(i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+    var fbits = ((data << 10) | rem) ^ 0x5412;
+    [copy1, copy2].forEach(function(copy){
+      var d = 0, diff = copy ^ fbits;
+      while(diff){ d += diff & 1; diff >>= 1; }
+      if(d < bestDist){ bestDist = d; best = { ec: ec, mask: mask }; }
+    });
+  }
+  if(!best || bestDist > 3) return null;
+  var ecIdx = { L: 0, M: 1, Q: 2, H: 3 }[ecNames[best.ec]];
+  var tbl = qd_EC[version][ecIdx];
+  var eccLen = tbl[0], groups = tbl[1];
+  var fn = qd_functionMap(size, version);
+  var bits = [];
+  for(var right = size - 1; right >= 1; right -= 2){
+    if(right === 6) right = 5;
+    for(var vert = 0; vert < size; vert++){
+      for(var j = 0; j < 2; j++){
+        var x = right - j;
+        var upward = ((right + 1) & 2) === 0;
+        var y = upward ? size - 1 - vert : vert;
+        if(!fn[y][x]){
+          var b = mod[y][x] ? 1 : 0;
+          if(qd_maskBit(best.mask, x, y)) b ^= 1;
+          bits.push(b);
+        }
+      }
+    }
+  }
+  var totalCw = 0, dataCwTotal = 0;
+  groups.forEach(function(g){ totalCw += g[0] * (g[1] + eccLen); dataCwTotal += g[0] * g[1]; });
+  if(bits.length < totalCw * 8) return null;
+  var cw = [];
+  for(i = 0; i < totalCw; i++){
+    var v = 0;
+    for(var k = 0; k < 8; k++) v = (v << 1) | bits[i * 8 + k];
+    cw.push(v);
+  }
+  /* deinterleave */
+  var blocks = [], pos = 0, g, bi;
+  var blockLens = [];
+  groups.forEach(function(gr){ for(var k2 = 0; k2 < gr[0]; k2++) blockLens.push(gr[1]); });
+  for(bi = 0; bi < blockLens.length; bi++) blocks.push({ data: [], ecc: [] });
+  var maxLen = Math.max.apply(null, blockLens);
+  for(i = 0; i < maxLen; i++)
+    for(bi = 0; bi < blocks.length; bi++)
+      if(i < blockLens[bi]) blocks[bi].data.push(cw[pos++]);
+  for(i = 0; i < eccLen; i++)
+    for(bi = 0; bi < blocks.length; bi++)
+      blocks[bi].ecc.push(cw[pos++]);
+  var dataBytes = [];
+  for(bi = 0; bi < blocks.length; bi++){
+    var corrected = qd_rsCorrect(blocks[bi].data.concat(blocks[bi].ecc), eccLen);
+    if(!corrected) return null;
+    dataBytes = dataBytes.concat(corrected);
+  }
+  return qd_parseSegments(dataBytes, version);
+}
+function qd_parseSegments(bytes, version){
+  var bits = [];
+  bytes.forEach(function(b){ for(var i = 7; i >= 0; i--) bits.push((b >> i) & 1); });
+  var pos = 0;
+  function read(n){
+    if(pos + n > bits.length) return null;
+    var v = 0;
+    for(var i = 0; i < n; i++) v = (v << 1) | bits[pos++];
+    return v;
+  }
+  var ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+  var out = "", byteBuf = [];
+  function flushBytes(){
+    if(!byteBuf.length) return;
+    var s = "";
+    byteBuf.forEach(function(b){ s += String.fromCharCode(b); });
+    try { out += decodeURIComponent(escape(s)); } catch(e){ out += s; }
+    byteBuf = [];
+  }
+  while(pos + 4 <= bits.length){
+    var mode = read(4);
+    if(mode === 0) break;
+    if(mode === 7){ var eci = read(8); if(eci === null) return null; if(eci & 0x80){ if(read(8) === null) return null; } continue; }
+    if(mode === 3){ if(read(16) === null) return null; continue; }
+    if(mode === 5 || mode === 9) continue;
+    var countBits;
+    if(mode === 1) countBits = version <= 9 ? 10 : 12;
+    else if(mode === 2) countBits = version <= 9 ? 9 : 11;
+    else if(mode === 4) countBits = version <= 9 ? 8 : 16;
+    else if(mode === 8) countBits = version <= 9 ? 8 : 10;
+    else return null;
+    var count = read(countBits);
+    if(count === null) return null;
+    var i, v;
+    if(mode === 1){
+      flushBytes();
+      while(count >= 3){ v = read(10); if(v === null || v > 999) return null; out += ("00" + v).slice(-3); count -= 3; }
+      if(count === 2){ v = read(7); if(v === null || v > 99) return null; out += ("0" + v).slice(-2); }
+      else if(count === 1){ v = read(4); if(v === null || v > 9) return null; out += String(v); }
+    } else if(mode === 2){
+      flushBytes();
+      while(count >= 2){ v = read(11); if(v === null || v >= 45 * 45) return null; out += ALNUM[Math.floor(v / 45)] + ALNUM[v % 45]; count -= 2; }
+      if(count === 1){ v = read(6); if(v === null || v >= 45) return null; out += ALNUM[v]; }
+    } else if(mode === 4){
+      for(i = 0; i < count; i++){ v = read(8); if(v === null) return null; byteBuf.push(v); }
+    } else if(mode === 8){
+      flushBytes();
+      for(i = 0; i < count; i++){ v = read(13); if(v === null) return null; out += String.fromCharCode(0x8000 + v); }
+    }
+  }
+  flushBytes();
+  return out.length ? out : null;
+}
+function qd_tryTriple(bin, w, h, pts){
+  /* pts: 3 finder centers; identify TL as right-angle corner */
+  var best = null;
+  for(var i = 0; i < 3; i++){
+    var a = pts[i], b = pts[(i + 1) % 3], c = pts[(i + 2) % 3];
+    var v1 = [b.x - a.x, b.y - a.y], v2 = [c.x - a.x, c.y - a.y];
+    var dot = v1[0] * v2[0] + v1[1] * v2[1];
+    var l1 = Math.hypot(v1[0], v1[1]), l2 = Math.hypot(v2[0], v2[1]);
+    if(!l1 || !l2) continue;
+    var cos = Math.abs(dot / (l1 * l2));
+    var ratio = Math.max(l1, l2) / Math.min(l1, l2);
+    if(cos > 0.35 || ratio > 1.45) continue;
+    /* orient: cross(v1,v2) > 0 (image coords, y down) => b is TR, c is BL when going clockwise */
+    var cross = v1[0] * v2[1] - v1[1] * v2[0];
+    var tr = cross > 0 ? b : c, bl = cross > 0 ? c : b;
+    var score = cos + Math.abs(ratio - 1);
+    if(!best || score < best.score) best = { tl: a, tr: tr, bl: bl, score: score, l1: l1, l2: l2 };
+  }
+  if(!best) return null;
+  var ms = (best.tl.ms + best.tr.ms + best.bl.ms) / 3;
+  if(ms <= 0) return null;
+  var dimEst = ((best.l1 + best.l2) / 2) / ms + 7;
+  var versionEst = Math.round((dimEst - 17) / 4);
+  var versions = [versionEst, versionEst - 1, versionEst + 1, versionEst - 2, versionEst + 2];
+  for(var vi = 0; vi < versions.length; vi++){
+    var version = versions[vi];
+    if(version < 1 || version > 10) continue;
+    var size = version * 4 + 17;
+    var srcBase = [[3.5, 3.5], [size - 3.5, 3.5], [3.5, size - 3.5]];
+    var dstBase = [[best.tl.x, best.tl.y], [best.tr.x, best.tr.y], [best.bl.x, best.bl.y]];
+    var transforms = [];
+    var centers = qd_ALIGN[version];
+    if(centers && centers.length){
+      var a = centers[centers.length - 1];
+      /* affine estimate of alignment center */
+      var aff = qd_solvePerspective(
+        srcBase.concat([[size - 3.5, size - 3.5]]),
+        dstBase.concat([[best.tr.x + best.bl.x - best.tl.x, best.tr.y + best.bl.y - best.tl.y]]));
+      if(aff){
+        var est = qd_applyP(aff, a + 0.5, a + 0.5);
+        var found = qd_findAlignment(bin, w, h, est[0], est[1], ms);
+        if(found){
+          var p = qd_solvePerspective(
+            srcBase.concat([[a + 0.5, a + 0.5]]),
+            dstBase.concat([[found.x, found.y]]));
+          if(p) transforms.push(p);
+        }
+      }
+    }
+    var affP = qd_solvePerspective(
+      srcBase.concat([[size - 3.5, size - 3.5]]),
+      dstBase.concat([[best.tr.x + best.bl.x - best.tl.x, best.tr.y + best.bl.y - best.tl.y]]));
+    if(affP) transforms.push(affP);
+    for(var ti = 0; ti < transforms.length; ti++){
+      var mod = [];
+      for(var y = 0; y < size; y++){
+        var row = [];
+        for(var x = 0; x < size; x++){
+          var pt = qd_applyP(transforms[ti], x + 0.5, y + 0.5);
+          var px = Math.round(pt[0]), py = Math.round(pt[1]);
+          var val = 0;
+          if(px >= 0 && px < w && py >= 0 && py < h) val = bin[py * w + px] ? 1 : 0;
+          row.push(val);
+        }
+        mod.push(row);
+      }
+      var text = qd_decodeMatrix(mod, size);
+      if(text) return text;
+    }
+  }
+  return null;
+}
+
+function qd_blur(gray, w, h){
+  var out = new Uint8Array(w * h), x, y, dx, dy;
+  for(y = 0; y < h; y++) for(x = 0; x < w; x++){
+    var sum = 0, cnt = 0;
+    for(dy = -1; dy <= 1; dy++) for(dx = -1; dx <= 1; dx++){
+      var xx = x + dx, yy = y + dy;
+      if(xx >= 0 && xx < w && yy >= 0 && yy < h){ sum += gray[yy * w + xx]; cnt++; }
+    }
+    out[y * w + x] = Math.round(sum / cnt);
+  }
+  return out;
+}
+function qd_decodeGray(gray, w, h){
+  var blurred = qd_blur(gray, w, h);
+  var variants = [
+    qd_binarize(gray, w, h, false),
+    qd_adaptive(gray, w, h, false),
+    qd_binarize(blurred, w, h, false),
+    qd_adaptive(blurred, w, h, false),
+    qd_binarize(gray, w, h, true),
+    qd_adaptive(gray, w, h, true)
+  ];
+  for(var vi = 0; vi < variants.length; vi++){
+    var bin = variants[vi];
+    var finders = qd_findFinders(bin, w, h).slice(0, 10);
+    if(finders.length < 3) continue;
+    var triples = [];
+    for(var i = 0; i < finders.length; i++)
+      for(var j = i + 1; j < finders.length; j++)
+        for(var k = j + 1; k < finders.length; k++){
+          var msAvg = (finders[i].ms + finders[j].ms + finders[k].ms) / 3;
+          if(Math.max(finders[i].ms, finders[j].ms, finders[k].ms) > msAvg * 1.6) continue;
+          triples.push({ pts: [finders[i], finders[j], finders[k]],
+                         weight: finders[i].count + finders[j].count + finders[k].count });
+        }
+    triples.sort(function(a, b){ return b.weight - a.weight; });
+    for(var ti = 0; ti < Math.min(triples.length, 24); ti++){
+      var text = qd_tryTriple(bin, w, h, triples[ti].pts);
+      if(text) return text;
+    }
+  }
+  return null;
+}
+
 function qrRender(){
   var text = $("qrText").value.trim();
   var canvas = $("qrCanvas"), out = $("qrOut");
@@ -3228,31 +3813,64 @@ $("qrText").addEventListener("input", qrRender);
 $("qrDownload").onclick = function(){
   var text = $("qrText").value.trim();
   if(!text){ $("qrOut").innerHTML = "اكتب النص الأول"; return; }
+  qrRender();
   try{
+    var dataUrl = $("qrCanvas").toDataURL("image/png");
+    if(window.Moh && Moh.saveData){
+      Moh.saveData(dataUrl.split(",")[1], "qr-code.png", "image/png");
+      $("qrOut").innerHTML = "جاري حفظ الكود في التنزيلات… ⬇️";
+      return;
+    }
     var a = document.createElement("a");
-    a.href = $("qrCanvas").toDataURL("image/png");
+    a.href = dataUrl;
     a.download = "qr-code.png";
     document.body.appendChild(a); a.click(); a.remove();
+    $("qrOut").innerHTML = "اتنزّل الكود ✅";
   }catch(e){ $("qrOut").innerHTML = "⚠️ التنزيل مش متاح هنا — خد لقطة شاشة للكود"; }
 };
 $("qrFile").addEventListener("change", function(){
   var out = $("qrScanOut");
   var file = this.files && this.files[0];
+  this.value = "";
   if(!file) return;
-  if(!("BarcodeDetector" in window)){
-    out.innerHTML = "⚠️ الجهاز ده مش بيدعم مسح الأكواد من الصور — جرّب كاميرا الموبايل مباشرة على الكود";
-    return;
-  }
+  out.innerHTML = "جاري قراءة الصورة… 🔍";
   var img = new Image();
   img.onload = function(){
-    try{
-      var detector = new BarcodeDetector({ formats: ["qr_code"] });
-      detector.detect(img).then(function(codes){
-        if(codes && codes.length) out.innerHTML = "محتوى الكود: <b>" + codes[0].rawValue + "</b>";
-        else out.innerHTML = "ما لقيناش كود QR في الصورة دي";
-      }).catch(function(){ out.innerHTML = "⚠️ حصلت مشكلة في قراءة الصورة"; });
-    }catch(e){ out.innerHTML = "⚠️ المسح مش متاح على الجهاز ده"; }
+    try{ URL.revokeObjectURL(img.src); }catch(e){}
+    function show(text){
+      if(text) out.innerHTML = "محتوى الكود: <b>" + String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") + "</b>";
+      else out.innerHTML = "ما لقيناش كود QR في الصورة دي — جرّب صورة أوضح وأقرب للكود";
+    }
+    function decodeLocal(){
+      try{
+        var maxDim = 1600;
+        var scale = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+        var w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+        var h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var cx = cv.getContext("2d");
+        cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, w, h);
+        cx.drawImage(img, 0, 0, w, h);
+        var data = cx.getImageData(0, 0, w, h).data;
+        var gray = new Uint8Array(w * h);
+        for(var i = 0; i < w * h; i++)
+          gray[i] = Math.round(0.299 * data[i*4] + 0.587 * data[i*4+1] + 0.114 * data[i*4+2]);
+        show(qd_decodeGray(gray, w, h));
+      }catch(e){ out.innerHTML = "⚠️ حصلت مشكلة في قراءة الصورة — جرّب صورة تانية"; }
+    }
+    if("BarcodeDetector" in window){
+      try{
+        var detector = new BarcodeDetector({ formats: ["qr_code"] });
+        detector.detect(img).then(function(codes){
+          if(codes && codes.length && codes[0].rawValue) show(codes[0].rawValue);
+          else decodeLocal();
+        }).catch(function(){ decodeLocal(); });
+        return;
+      }catch(e){}
+    }
+    decodeLocal();
   };
+  img.onerror = function(){ out.innerHTML = "⚠️ مش قادر أفتح الصورة دي — جرّب صورة تانية"; };
   img.src = URL.createObjectURL(file);
 });
 
